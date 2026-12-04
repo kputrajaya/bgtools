@@ -4,11 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-BGTools is a static site collection of board game companion tools. Frontend remains zero-build with no bundler or TypeScript. Serverless API uses `fast-xml-parser` from npm; no test framework.
+BGTools is a static site collection of board game companion tools. Frontend remains zero-build with no bundler or TypeScript. Serverless API uses `fast-xml-parser` from npm. The only test is `tests/test.js` (Node built-in runner, stubbed fetch).
 
 ## Development
 
 No frontend build steps. Run `npm ci` to install API dependency. Edit HTML/JS/CSS files directly and open in browser to test. Push to GitHub triggers auto-deploy via Vercel.
+
+`npm test` (alias for `node --test tests/`) runs the proxy contract tests in `tests/test.js`: method/parameter guards, API-key handling, XML parsing, retry budget and 502/503 mapping. Network is stubbed.
 
 Local API testing requires Vercel CLI: `vercel dev` (serves serverless functions at `/api/*`).
 

@@ -1,5 +1,8 @@
 {
   "private": true,
+  "scripts": {
+    "test": "node --test tests/"
+  },
   "dependencies": {
     "fast-xml-parser": "5.12.1"
   }
