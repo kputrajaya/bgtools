@@ -102,7 +102,7 @@
     });
 
     promptExitBtn.addEventListener('click', () => {
-      window.location.href = '/prompts/';
+      modal.hide();
     });
 
     const modalEl = document.getElementById('promptModal');
