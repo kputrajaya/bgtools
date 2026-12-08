@@ -1,9 +1,9 @@
 (() => {
   const GAMES = [
-    { name: 'Herd Mentality', file: 'herd_mentality.txt' },
-    { name: 'Ito', file: 'ito.txt' },
-    { name: 'Just One', file: 'just_one.txt' },
-    { name: 'So Clover', file: 'so_clover.txt' },
+    { name: 'Herd Mentality', slug: 'herd_mentality', file: 'herd_mentality.txt' },
+    { name: 'Ito', slug: 'ito', file: 'ito.txt' },
+    { name: 'Just One', slug: 'just_one', file: 'just_one.txt' },
+    { name: 'So Clover', slug: 'so_clover', file: 'so_clover.txt' },
   ];
 
   function shuffle(array) {
@@ -49,32 +49,54 @@
     const promptNextBtn = document.getElementById('promptNextBtn');
     let currentGame = null;
 
+    function updateUrl(slug) {
+      const url = new URL(window.location.href);
+      if (slug) url.searchParams.set('g', slug);
+      else url.searchParams.delete('g');
+      history.replaceState(null, '', url);
+    }
+
+    async function openGame(game, btn) {
+      currentGame = game;
+      if (btn) btn.disabled = true;
+      try {
+        await loadGame(game);
+        if (currentGame !== game) return;
+        promptText.textContent = getNextPrompt(game);
+        updateUrl(game.slug);
+        modal.show();
+      } catch (error) {
+        console.error('Failed to load prompts:', error);
+        if (currentGame === game) alert(`Failed to load prompts for ${game.name}.`);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    const buttons = new Map();
+
     for (const game of GAMES) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'btn btn-primary btn-lg p-3 fs-4';
       btn.textContent = game.name;
-      btn.addEventListener('click', async () => {
-        currentGame = game;
-        btn.disabled = true;
-        try {
-          await loadGame(game);
-          if (currentGame !== game) return;
-          promptText.textContent = getNextPrompt(game);
-          modal.show();
-        } catch (error) {
-          console.error('Failed to load prompts:', error);
-          if (currentGame === game) alert(`Failed to load prompts for ${game.name}.`);
-        } finally {
-          btn.disabled = false;
-        }
-      });
+      btn.addEventListener('click', () => openGame(game, btn));
       container.appendChild(btn);
+      buttons.set(game.slug, btn);
     }
 
     promptNextBtn.addEventListener('click', () => {
       if (currentGame) promptText.textContent = getNextPrompt(currentGame);
     });
+
+    document.getElementById('promptModal').addEventListener('hidden.bs.modal', () => {
+      currentGame = null;
+      updateUrl(null);
+    });
+
+    const requested = new URLSearchParams(window.location.search).get('g');
+    const initialGame = GAMES.find((game) => game.slug === requested);
+    if (initialGame) openGame(initialGame, buttons.get(initialGame.slug));
   }
 
   document.addEventListener('DOMContentLoaded', init);
