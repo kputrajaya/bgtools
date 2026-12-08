@@ -51,6 +51,8 @@
         </div>
       </form>
 
+      <div class="alert alert-warning" x-show="error" x-cloak x-text="error"></div>
+
       <div x-show="items" x-cloak>
         <div class="mb-4 d-flex">
           <div>
@@ -99,7 +101,7 @@
                   </div>
                   <div class="card-body" :href="'https://boardgamegeek.com/boardgame/' + item.id" target="_blank">
                     <h6 class="card-title mb-3 align-middle">
-                      <span x-html="item.name"></span
+                      <span x-text="item.name"></span
                       ><span class="fs-6 opacity-75" x-show="item.year"> (<span x-text="item.year"></span>)</span>
                     </h6>
                     <div class="card-subtitle fs-7 text-muted fw-normal">
@@ -190,7 +192,7 @@
                   </div>
                   <div
                     class="card-body border-top fs-7 text-muted whitespace-pre-line"
-                    x-html="item.comment"
+                    x-text="item.comment"
                     x-show="item.comment"
                   ></div>
                 </a>

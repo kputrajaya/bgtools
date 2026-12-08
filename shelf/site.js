@@ -19,10 +19,10 @@ document.addEventListener('alpine:init', () => {
     return count.length > 3 ? Math.floor(Math.floor(count) / 1000) + 'k' : count;
   };
   const calculateBestPlayerCount = (item) => {
-    const playerPoll = item.poll.find((poll) => poll['@_name'] === 'suggested_numplayers');
+    const playerPoll = ensureArray(item.poll).find((poll) => poll['@_name'] === 'suggested_numplayers');
     return ensureArray(playerPoll?.results)
       .filter((result) => {
-        const votes = result.result.reduce((acc, vote) => {
+        const votes = ensureArray(result.result).reduce((acc, vote) => {
           acc[vote['@_value']] = Math.floor(vote['@_numvotes']);
           return acc;
         }, {});
@@ -134,6 +134,7 @@ document.addEventListener('alpine:init', () => {
       // Data
       username: '',
       items: null,
+      error: '',
       filter: { player: null, playTime: null, weight: null },
       loading: false,
 
@@ -240,6 +241,7 @@ document.addEventListener('alpine:init', () => {
       },
       async load() {
         this.loading = true;
+        this.error = '';
         try {
           const [games, expansions] = await Promise.all([getGames(this.username), getExpansions(this.username)]);
           this.items = games;
@@ -250,6 +252,8 @@ document.addEventListener('alpine:init', () => {
           await this.enrich(expansions);
           await this.$nextTick();
           relayout();
+        } catch (error) {
+          this.error = error.message || 'Could not load the collection.';
         } finally {
           this.loading = false;
         }
