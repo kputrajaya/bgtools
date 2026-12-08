@@ -47,7 +47,16 @@
     const modal = new bootstrap.Modal(document.getElementById('promptModal'));
     const promptText = document.getElementById('promptText');
     const promptNextBtn = document.getElementById('promptNextBtn');
+    const promptExitBtn = document.getElementById('promptExitBtn');
+    const root = document.documentElement;
     let currentGame = null;
+    let revealed = false;
+
+    function revealPage() {
+      if (revealed) return;
+      revealed = true;
+      root.classList.remove('loading');
+    }
 
     function updateUrl(slug) {
       const url = new URL(window.location.href);
@@ -67,7 +76,10 @@
         modal.show();
       } catch (error) {
         console.error('Failed to load prompts:', error);
-        if (currentGame === game) alert(`Failed to load prompts for ${game.name}.`);
+        if (currentGame === game) {
+          revealPage();
+          alert(`Failed to load prompts for ${game.name}.`);
+        }
       } finally {
         if (btn) btn.disabled = false;
       }
@@ -89,14 +101,25 @@
       if (currentGame) promptText.textContent = getNextPrompt(currentGame);
     });
 
-    document.getElementById('promptModal').addEventListener('hidden.bs.modal', () => {
+    promptExitBtn.addEventListener('click', () => {
+      window.location.href = '/prompts/';
+    });
+
+    const modalEl = document.getElementById('promptModal');
+    modalEl.addEventListener('shown.bs.modal', revealPage);
+    modalEl.addEventListener('hidden.bs.modal', () => {
       currentGame = null;
       updateUrl(null);
+      revealPage();
     });
 
     const requested = new URLSearchParams(window.location.search).get('g');
     const initialGame = GAMES.find((game) => game.slug === requested);
-    if (initialGame) openGame(initialGame, buttons.get(initialGame.slug));
+    if (initialGame) {
+      openGame(initialGame, buttons.get(initialGame.slug));
+    } else {
+      revealPage();
+    }
   }
 
   document.addEventListener('DOMContentLoaded', init);

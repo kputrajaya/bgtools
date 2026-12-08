@@ -5,14 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Game Prompts</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <style>
+      html.loading #pageTitle,
+      html.loading #gameBtns {
+        visibility: hidden;
+      }
+    </style>
+    <script>
+      if (new URLSearchParams(location.search).has('g')) {
+        document.documentElement.classList.add('loading');
+      }
+    </script>
   </head>
   <body class="container p-3 py-0">
-    <h1 class="my-5 fs-2 text-center">Pick a Game!</h1>
+    <h1 id="pageTitle" class="my-5 fs-2 text-center">Pick a Game!</h1>
     <div id="gameBtns" class="d-flex flex-column gap-3">
       <!-- Dynamic Buttons -->
     </div>
 
-    <div class="modal fade" id="promptModal" tabindex="-1" aria-hidden="true">
+    <div class="modal" id="promptModal" tabindex="-1" aria-hidden="true">
       <div class="modal-dialog modal-fullscreen">
         <div class="modal-content bg-secondary-subtle">
           <div class="modal-header border-0 pb-0">
@@ -22,6 +33,7 @@
             <!-- Prompt Text -->
           </div>
           <div class="modal-footer bg-white">
+            <button id="promptExitBtn" type="button" class="btn btn-lg btn-danger me-auto">Exit</button>
             <button id="promptNextBtn" type="button" class="btn btn-lg btn-primary">Next</button>
           </div>
         </div>
