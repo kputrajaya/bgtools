@@ -10,6 +10,12 @@
       html.loading #gameBtns {
         visibility: hidden;
       }
+
+      #promptText {
+        font-size: clamp(1.75rem, 5vmin, 3.5rem);
+        line-height: 1.25;
+        text-align: center;
+      }
     </style>
     <script>
       if (new URLSearchParams(location.search).has('g')) {
@@ -29,7 +35,7 @@
           <div class="modal-header border-0 pb-0">
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
-          <div id="promptText" class="modal-body p-4 fs-3 d-flex justify-content-center align-items-center">
+          <div id="promptText" class="modal-body p-4 d-flex justify-content-center align-items-center">
             <!-- Prompt Text -->
           </div>
           <div class="modal-footer bg-white">
