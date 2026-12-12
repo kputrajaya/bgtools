@@ -4,6 +4,7 @@ const BGG_HOST = 'https://boardgamegeek.com';
 const MAX_RETRIES = 4;
 const DEFAULT_RETRY_DELAY_MS = 3000;
 const MAX_RETRY_WAIT_MS = MAX_RETRIES * DEFAULT_RETRY_DELAY_MS;
+const FETCH_TIMEOUT_MS = 10000;
 const RETRYABLE_STATUSES = new Set([202, 429, 503]);
 const PENDING_MESSAGE = /accepted.*processed|try again later|request is pending/i;
 const parser = new XMLParser({ ignoreAttributes: false });
@@ -51,6 +52,7 @@ const queryBgg = async (targetUrl) => {
     try {
       response = await fetch(targetUrl, {
         headers: { Authorization: `Bearer ${process.env.BGG_API_KEY}` },
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       });
     } catch {
       if (!(await retry(attempt, DEFAULT_RETRY_DELAY_MS))) {

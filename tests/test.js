@@ -114,6 +114,7 @@ test('forwards the request to BGG with the API key and returns parsed XML', asyn
   assert.equal(res.statusCode, 200);
   assert.equal(seen[0].url, `${BGG_HOST}/xmlapi2/collection?username=kputrajaya`);
   assert.equal(seen[0].options.headers.Authorization, 'Bearer test-key');
+  assert.ok(seen[0].options.signal instanceof AbortSignal);
   assert.equal(res.body.items.item['@_objectid'], '13');
   assert.equal(res.body.items.item.name['#text'], 'Catan');
 });
