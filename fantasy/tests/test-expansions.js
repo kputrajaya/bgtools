@@ -1,0 +1,164 @@
+const assert = require('node:assert/strict');
+const { loadAppFromFile } = require('./helpers');
+
+(async () => {
+  const dom = await loadAppFromFile();
+
+  const { document, Event } = dom.window;
+  const score = () => document.getElementById('score').textContent;
+  const count = () => document.getElementById('count').textContent;
+  const setExpansion = (value) => {
+    const select = document.getElementById('expansions');
+    select.value = value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  const clickMain = (id) => document.querySelector(`#categories [data-card-id="${id}"]`).click();
+  const clickCursed = (id) => document.querySelector(`#cursed-categories [data-card-id="${id}"]`).click();
+  const clickDiscard = (id) => document.querySelector(`#discard-categories [data-card-id="${id}"]`).click();
+
+  assert.equal(document.querySelectorAll('#categories .pill').length, 55, 'core set has 55 cards');
+  assert.equal(document.getElementById('cursed-panel').hidden, true, 'cursed items hidden by default');
+  assert.equal(document.getElementById('discard-panel').hidden, true, 'discard hidden by default');
+
+  setExpansion('both');
+  assert.equal(document.querySelectorAll('#categories .pill').length, 70, 'both expansions show 70 regular cards');
+  assert.equal(document.querySelectorAll('#cursed-categories .pill').length, 24, '24 cursed items shown separately');
+  assert.ok(document.querySelector('#categories [data-card-id="CH16"]'), 'replacement Bell Tower appears');
+  assert.equal(document.querySelector('#categories [data-card-id="FR03"]'), null, 'old Bell Tower is replaced');
+  assert.ok(document.querySelector('#cursed-categories [data-card-id="CH24"]'), 'cursed item appears in its own panel');
+  assert.equal(document.querySelector('#categories [data-card-id="CH24"]'), null, 'cursed item not in main cards');
+  assert.equal(document.getElementById('cursed-panel').hidden, false, 'cursed panel appears with items expansion');
+  assert.equal(document.getElementById('discard-panel').hidden, false, 'discard appears with suits expansion');
+  assert.equal(count(), '0 / 8', 'suits expansion adds an eighth hand slot');
+
+  // Genie needs the player count.
+  clickMain('CH06');
+  assert.equal(score(), '-40', 'Genie scores -40 with default two players');
+  const players = document.querySelector('[data-player-count]');
+  assert.ok(players, 'Genie shows a player-count input');
+  players.value = '4';
+  players.dispatchEvent(new Event('change', { bubbles: true }));
+  assert.equal(score(), '-20', 'Genie scores -20 with four players');
+
+  // Angel protects a card from blanking.
+  document.getElementById('reset').click();
+  clickMain('CH08');
+  clickMain('FR16');
+  clickMain('FR21');
+  assert.equal(score(), '56', 'Wildfire blanks Knights before Angel action');
+  const angel = document.querySelector('[data-angel-card="CH08"]');
+  assert.ok(angel, 'Angel has a protect selector');
+  angel.value = 'FR21';
+  angel.dispatchEvent(new Event('change', { bubbles: true }));
+  assert.equal(score(), '68', 'Angel protecting Knights restores its points');
+
+  // Dark Queen reads the discard area.
+  document.getElementById('reset').click();
+  clickMain('CH11');
+  assert.equal(score(), '10', 'Dark Queen starts at base strength');
+  clickDiscard('FR01');
+  clickDiscard('CH17');
+  clickDiscard('FR16');
+  clickDiscard('FR11');
+  assert.equal(score(), '30', 'Dark Queen adds five per discarded land/flood/flame/weather');
+  clickMain('FR01');
+  assert.equal(
+    document.querySelectorAll('#discard-categories .pill.is-discarded').length,
+    3,
+    'moving a discarded card to hand removes it from discard'
+  );
+  assert.equal(score(), '34', 'Dark Queen + Mountain after handoff');
+
+  // Ghoul reads wizard/leader/army/beast/undead discards.
+  document.getElementById('reset').click();
+  clickMain('CH12');
+  clickDiscard('FR21');
+  clickDiscard('FR31');
+  assert.equal(score(), '16', 'Ghoul adds four per relevant discarded card');
+
+  // Specter reads wizard/artifact/outsider discards.
+  document.getElementById('reset').click();
+  clickMain('CH13');
+  clickDiscard('FR26');
+  clickDiscard('FR46');
+  clickDiscard('CH06');
+  assert.equal(score(), '30', 'Specter adds six per relevant discarded card');
+
+  // Death Knight reads weapon/army discards.
+  document.getElementById('reset').click();
+  clickMain('CH15');
+  clickDiscard('FR21');
+  clickDiscard('FR44');
+  assert.equal(score(), '28', 'Death Knight adds seven per relevant discarded card');
+
+  // Spyglass reads player count.
+  document.getElementById('reset').click();
+  clickCursed('CH24');
+  let spyPlayers = document.querySelector('[data-player-count]');
+  spyPlayers.value = '4';
+  spyPlayers.dispatchEvent(new Event('change', { bubbles: true }));
+  assert.equal(score(), '-1', 'Spyglass scores -1 with four players');
+  spyPlayers = document.querySelector('[data-player-count]');
+  spyPlayers.value = '2';
+  spyPlayers.dispatchEvent(new Event('change', { bubbles: true }));
+  assert.equal(score(), '-10', 'Spyglass scores -10 with two players');
+
+  // Extra-card sources stack, but hand is hard-capped at 9 with Extra Suits.
+  document.getElementById('reset').click();
+  ['CH20', 'CH06', 'CH09'].forEach(clickMain);
+  assert.equal(count(), '3 / 9', 'extra-card sources stack up to hard cap 9');
+  const normalIds = [...document.querySelectorAll('#categories .pill')]
+    .map((button) => button.dataset.cardId)
+    .filter((id) => !['CH20', 'CH06', 'CH09'].includes(id));
+  for (const id of normalIds.slice(0, 6)) {
+    clickMain(id);
+  }
+  assert.equal(count(), '9 / 9', 'nine-card hand allowed');
+  assert.equal(
+    document.querySelector(`#categories [data-card-id="${normalIds[6]}"]`).getAttribute('aria-disabled'),
+    'true',
+    'tenth card disabled by hard cap'
+  );
+  clickCursed('CH46');
+  assert.equal(count(), '9 / 9', 'Portal cannot raise hard cap above 9');
+
+  // Without Extra Suits, final hand capped at 8 even with Necromancer + Portal.
+  setExpansion('items');
+  document.getElementById('reset').click();
+  clickMain('FR28');
+  clickCursed('CH46');
+  assert.equal(count(), '1 / 8', 'items-only final hand capped at 8');
+
+  // Discard area is hard-capped at 20.
+  setExpansion('suits');
+  document.getElementById('reset').click();
+  const discardIds = [...document.querySelectorAll('#discard-categories .pill')].map((b) => b.dataset.cardId);
+  for (const id of discardIds.slice(0, 20)) {
+    clickDiscard(id);
+  }
+  assert.equal(document.getElementById('discard-count').textContent, '20');
+  assert.equal(
+    document.querySelector(`#discard-categories [data-card-id="${discardIds[20]}"]`).getAttribute('aria-disabled'),
+    'true',
+    '21st discard disabled'
+  );
+  clickDiscard(discardIds[0]);
+  assert.equal(
+    document.querySelector(`#discard-categories [data-card-id="${discardIds[20]}"]`).getAttribute('aria-disabled'),
+    'false',
+    'discard slot re-enabled after removing one'
+  );
+
+  setExpansion('core');
+  assert.equal(document.getElementById('cursed-panel').hidden, true, 'cursed panel hides again');
+  assert.equal(document.getElementById('discard-panel').hidden, true, 'discard hides again');
+  assert.equal(document.querySelectorAll('#categories .pill').length, 55, 'core set restored');
+  assert.equal(count(), '0 / 7', 'hand limit returns to seven');
+  assert.equal(score(), '0');
+
+  console.log('Expansion assertions passed.');
+  dom.window.close();
+})().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

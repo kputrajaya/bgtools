@@ -1,0 +1,117 @@
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const { APP_ROOT: ROOT, loadAppFromUrl, dispatch } = require('./helpers');
+const MIME = {
+  '.html': 'text/html',
+  '.css': 'text/css',
+  '.js': 'text/javascript',
+};
+
+function startServer() {
+  return new Promise((resolve) => {
+    const server = http.createServer((req, res) => {
+      const urlPath = decodeURIComponent(req.url.split('?')[0]);
+      const file = path.join(ROOT, urlPath === '/' ? 'index.html' : urlPath);
+      fs.readFile(file, (error, data) => {
+        if (error) {
+          res.writeHead(404);
+          res.end('not found');
+          return;
+        }
+        res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
+        res.end(data);
+      });
+    });
+    server.listen(0, '127.0.0.1', () => resolve(server));
+  });
+}
+
+(async () => {
+  const server = await startServer();
+  const port = server.address().port;
+  const base = `http://127.0.0.1:${port}/`;
+  const dom = await loadAppFromUrl(base);
+  const { document } = dom.window;
+
+  const exp = document.getElementById('expansions');
+  exp.value = 'both';
+  dispatch(dom, exp, 'change');
+
+  const clickMain = (id) => document.querySelector(`#categories [data-card-id="${id}"]`).click();
+  const clickItem = (id) => document.querySelector(`#cursed-categories [data-card-id="${id}"]`).click();
+  const clickDiscard = (id) => document.querySelector(`#discard-categories [data-card-id="${id}"]`).click();
+
+  // Build a rich state: Suits + Items, two action cards, player count 2, discarded cards.
+  clickMain('CH06'); // Genie -> exposes player count
+  clickMain('CH11'); // Dark Queen -> discard scorer
+  clickMain('FR49'); // Book of Changes
+  clickMain('FR19'); // Lightning
+  clickMain('CH22'); // Shapeshifter (Suits expansion)
+  clickItem('CH39'); // Treasure Chest
+  clickItem('CH24'); // Spyglass
+  clickDiscard('FR01');
+  clickDiscard('CH17');
+
+  const players = document.querySelector('[data-player-count]');
+  players.value = '3';
+  dispatch(dom, players, 'change');
+
+  let shape = document.querySelector('[data-copy-card="CH22"]');
+  shape.value = 'FR39';
+  dispatch(dom, shape, 'change');
+
+  let bookCard = document.querySelector('[data-book-card]');
+  bookCard.value = 'FR19';
+  dispatch(dom, bookCard, 'change');
+  let bookSuit = document.querySelector('[data-book-suit]');
+  bookSuit.value = 'flood';
+  dispatch(dom, bookSuit, 'change');
+
+  const scoreBefore = document.getElementById('score').textContent;
+  const countBefore = document.getElementById('count').textContent;
+  const url = dom.window.location.href;
+
+  assert.match(url, /[?&]m=b(&|$)/, 'mode encoded as b');
+  assert.match(url, /[?&]p=3(&|$)/, 'players encoded as p=3');
+  assert.match(url, /[?&]c=CH06,CH11,FR49:FR19:flood,FR19,CH22:FR39(&|$)/, 'cards and args encoded in c');
+  assert.match(url, /[?&]i=CH39,CH24(&|$)/, 'items encoded as i');
+  assert.match(url, /[?&]d=FR01,CH17(&|$)/, 'discards encoded as d');
+  assert.doesNotMatch(url, /[?&]a=/, 'separate actions param is gone');
+
+  // Reload from the generated URL and verify state is restored.
+  const dom2 = await loadAppFromUrl(url);
+  const d2 = dom2.window.document;
+  assert.equal(d2.getElementById('score').textContent, scoreBefore, 'score restored');
+  assert.equal(d2.getElementById('count').textContent, countBefore, 'hand count restored');
+  assert.equal(d2.getElementById('expansions').value, 'both', 'expansions restored');
+  assert.equal(dom2.window.playerCount, 3, 'player count restored');
+
+  const selectedCards = [...d2.querySelectorAll('#categories .pill.is-selected')].map((b) => b.dataset.cardId);
+  assert.deepEqual(selectedCards.sort(), ['CH06', 'CH11', 'CH22', 'FR19', 'FR49']);
+
+  const selectedItems = [...d2.querySelectorAll('#cursed-categories .pill.is-selected')].map((b) => b.dataset.cardId);
+  assert.deepEqual(selectedItems.sort(), ['CH24', 'CH39']);
+
+  const discarded = [...d2.querySelectorAll('#discard-categories .pill.is-discarded')].map((b) => b.dataset.cardId);
+  assert.deepEqual(discarded.sort(), ['CH17', 'FR01']);
+
+  assert.equal(d2.querySelector('[data-copy-card="CH22"]').value, 'FR39', 'Shapeshifter action restored');
+  assert.equal(d2.querySelector('[data-book-card]').value, 'FR19', 'Book target restored');
+  assert.equal(d2.querySelector('[data-book-suit]').value, 'flood', 'Book suit restored');
+
+  // Short URL without optional defaults.
+  const minimal = await loadAppFromUrl(`${base}?c=FR01,FR13,FR16`);
+  assert.equal(minimal.window.document.getElementById('score').textContent, '126');
+  assert.equal(minimal.window.document.getElementById('expansions').value, 'core');
+
+  console.log('URL state round-trip test passed:', url);
+  dom.window.close();
+  dom2.window.close();
+  minimal.window.close();
+  server.close();
+})().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

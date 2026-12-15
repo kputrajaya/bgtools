@@ -1,0 +1,10 @@
+{
+  "name": "fr-tests",
+  "private": true,
+  "scripts": {
+    "test": "node test.js && node test-expansions.js && node test-url.js && node test-reference.js"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0"
+  }
+}

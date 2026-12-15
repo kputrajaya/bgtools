@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="A minimal Fantasy Realms hand scorer: seven card clicks, one final score." />
+    <title>Fantasy Realms — quick scorer</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="app.css?v=48" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="scoreboard" aria-live="polite">
+          <span class="score-value" id="score">0</span>
+          <span class="score-label">points</span>
+          <span class="score-count" id="count">0 / 7</span>
+        </div>
+
+        <select class="expansion-select" id="expansions" aria-label="Expansions" title="Cursed Hoard expansions">
+          <option value="core">Core</option>
+          <option value="items">Items</option>
+          <option value="suits">Suits</option>
+          <option value="both">Items + Suits</option>
+        </select>
+
+        <button class="reset" id="reset" type="button">Reset</button>
+      </div>
+    </header>
+
+    <main class="page">
+      <section class="catalog" aria-label="Card picker">
+        <div id="categories"></div>
+      </section>
+
+      <section class="side-panel" id="cursed-panel" hidden>
+        <h3 class="side-panel-title">Cursed items <span class="panel-count" id="cursed-count">0</span></h3>
+        <div id="cursed-categories"></div>
+      </section>
+
+      <section class="side-panel" id="discard-panel" hidden>
+        <h3 class="side-panel-title">Discard area <span class="panel-count" id="discard-count">0</span></h3>
+        <div id="discard-categories"></div>
+      </section>
+    </main>
+
+    <div class="card-detail" id="card-detail" role="tooltip" hidden>
+      <div class="card-detail-title" id="card-detail-title"></div>
+      <div class="card-detail-meta" id="card-detail-meta"></div>
+      <div class="card-detail-body" id="card-detail-body"></div>
+    </div>
+
+    <script src="engine/deck.js?v=48"></script>
+    <script src="engine/discard.js?v=48"></script>
+    <script src="engine/hand.js?v=48"></script>
+    <script src="card-details.js?v=48"></script>
+    <script src="app.js?v=48"></script>
+  </body>
+</html>

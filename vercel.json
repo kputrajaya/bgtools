@@ -6,7 +6,7 @@
       "permanent": false
     },
     {
-      "source": "/:path(dials|prompts|score|shelf)",
+      "source": "/:path(dials|fantasy|prompts|score|shelf)",
       "destination": "/:path*/",
       "permanent": false
     }
