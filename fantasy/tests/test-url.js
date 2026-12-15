@@ -61,16 +61,9 @@ function startServer() {
   dispatch(dom, players, 'change');
   await waitForOptimization(dom);
 
-  let shape = document.querySelector('[data-copy-card="CH22"]');
-  shape.value = 'FR39';
-  dispatch(dom, shape, 'change');
-
-  let bookCard = document.querySelector('[data-book-card]');
-  bookCard.value = 'FR19';
-  dispatch(dom, bookCard, 'change');
-  let bookSuit = document.querySelector('[data-book-suit]');
-  bookSuit.value = 'flood';
-  dispatch(dom, bookSuit, 'change');
+  const autoShape = document.querySelector('[data-copy-card="CH22"]').value;
+  const autoBookCard = document.querySelector('[data-book-card]').value;
+  const autoBookSuit = document.querySelector('[data-book-suit]').value;
 
   const scoreBefore = document.getElementById('score').textContent;
   const countBefore = document.getElementById('count').textContent;
@@ -78,13 +71,18 @@ function startServer() {
 
   assert.match(url, /[?&]m=b(&|$)/, 'mode encoded as b');
   assert.match(url, /[?&]p=3(&|$)/, 'players encoded as p=3');
-  assert.match(url, /[?&]c=CH06,CH11,FR49:FR19:flood,FR19,CH22:FR39,FR02,FR04,FR05,FR07(&|$)/, 'cards and args encoded in c');
+  assert.match(
+    url,
+    /[?&]c=CH06,CH11,FR49(?::[^,&]+)?,FR19,CH22(?::[^,&]+)?,FR02,FR04,FR05,FR07(&|$)/,
+    'cards and args encoded in c'
+  );
   assert.match(url, /[?&]i=CH39,CH24(&|$)/, 'items encoded as i');
   assert.match(url, /[?&]d=FR01,CH17(&|$)/, 'discards encoded as d');
   assert.doesNotMatch(url, /[?&]a=/, 'separate actions param is gone');
 
-  // Reload from the generated URL and verify state is restored.
+  // Reload from the generated URL and verify auto state is restored.
   const dom2 = await loadAppFromUrl(url);
+  await waitForOptimization(dom2);
   const d2 = dom2.window.document;
   assert.equal(d2.getElementById('score').textContent, scoreBefore, 'score restored');
   assert.equal(d2.getElementById('count').textContent, countBefore, 'hand count restored');
@@ -100,9 +98,9 @@ function startServer() {
   const discarded = [...d2.querySelectorAll('#discard-categories .pill.is-discarded')].map((b) => b.dataset.cardId);
   assert.deepEqual(discarded.sort(), ['CH17', 'FR01']);
 
-  assert.equal(d2.querySelector('[data-copy-card="CH22"]').value, 'FR39', 'Shapeshifter action restored');
-  assert.equal(d2.querySelector('[data-book-card]').value, 'FR19', 'Book target restored');
-  assert.equal(d2.querySelector('[data-book-suit]').value, 'flood', 'Book suit restored');
+  assert.equal(d2.querySelector('[data-copy-card="CH22"]').value, autoShape, 'Shapeshifter action restored');
+  assert.equal(d2.querySelector('[data-book-card]').value, autoBookCard, 'Book target restored');
+  assert.equal(d2.querySelector('[data-book-suit]').value, autoBookSuit, 'Book suit restored');
 
   // Short URL without optional defaults.
   const minimal = await loadAppFromUrl(`${base}?c=FR01,FR13,FR16`);

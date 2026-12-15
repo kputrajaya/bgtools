@@ -762,49 +762,6 @@ var playerCount = 2;
     }
   }
 
-  function applyLoadedAction(cardId, data) {
-    const card = hand.getCardById(cardId);
-    if (!card || !data || !data.length) {
-      return;
-    }
-
-    let actionData;
-
-    if (cardId === BOOK_OF_CHANGES) {
-      if (data.length < 2) return;
-      const targetId = normalizeCardId(data[0]);
-      const suit = String(data[1]).toLowerCase();
-      if (
-        hand.cardsInHand[targetId] === undefined ||
-        BOOK_TARGET_EXCLUDED.has(targetId) ||
-        !regularSuits.includes(suit)
-      ) {
-        return;
-      }
-      actionData = [targetId, suit];
-    } else if (['FR51', 'FR52', 'CH22', 'CH23'].includes(cardId)) {
-      const target = byId.get(normalizeCardId(data[0]));
-      if (
-        !target ||
-        target.cursedItem ||
-        !card.card.relatedSuits.includes(target.suit)
-      ) {
-        return;
-      }
-      actionData = [target.id];
-    } else if (cardId === 'FR53' || cardId === 'FR09' || cardId === ANGEL) {
-      const targetId = normalizeCardId(data[0]);
-      if (targetId === cardId || hand.cardsInHand[targetId] === undefined) {
-        return;
-      }
-      actionData = [targetId];
-    } else {
-      return;
-    }
-
-    applyAction(cardId, actionData);
-  }
-
   function loadDiscardFromString(value) {
     for (const rawId of value.split(',')) {
       if (discard.size() >= MAX_DISCARD_SIZE) {
@@ -861,19 +818,14 @@ var playerCount = 2;
     clearAllState();
 
     if (params.has('c') || params.has('i')) {
-      const pendingActions = [];
       const cardsParam = params.get('c') || '';
       if (cardsParam) {
         for (const rawEntry of cardsParam.split(',')) {
           if (!rawEntry) continue;
-          const parts = rawEntry.split(':');
-          const cardId = normalizeCardId(parts[0]);
+          const cardId = normalizeCardId(rawEntry.split(':')[0]);
           const card = byId.get(cardId);
           if (card && !card.cursedItem) {
             hand.addCard(card);
-          }
-          if (parts.length > 1) {
-            pendingActions.push({ cardId, data: parts.slice(1) });
           }
         }
       }
@@ -887,26 +839,11 @@ var playerCount = 2;
           }
         }
       }
-
-      for (const action of pendingActions) {
-        if (hand.getCardById(action.cardId)) {
-          applyLoadedAction(action.cardId, action.data);
-        }
-      }
     }
 
     const discardParam = params.get('d') || '';
     if (discardParam) {
       loadDiscardFromString(discardParam);
-    }
-
-    if (
-      hand.size() >= hand.limit() &&
-      hand
-        .cards()
-        .some((card) => INPUT_ACTION_IDS.has(card.id) && Array.isArray(card.actionData))
-    ) {
-      lastAutoSignature = autoStateSignature();
     }
   }
 
