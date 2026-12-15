@@ -300,6 +300,7 @@ var playerCount = 2;
     let evaluated = 0;
     let bestScore = -Infinity;
     let bestCombo = combo.slice();
+    let bestChanged = false;
 
     const advance = () => {
       for (let i = entries.length - 1; i >= 0; i -= 1) {
@@ -335,9 +336,7 @@ var playerCount = 2;
         if (score > bestScore) {
           bestScore = score;
           bestCombo = combo.slice();
-          if (evaluated > AUTO_PROGRESS_AFTER) {
-            setScoreDisplay(bestScore);
-          }
+          bestChanged = true;
         }
         more = advance();
       }
@@ -345,6 +344,12 @@ var playerCount = 2;
       if (!more || evaluated >= totalCombos) {
         finish();
         return;
+      }
+
+      if (evaluated % AUTO_PROGRESS_AFTER === 0 && bestChanged) {
+        bestChanged = false;
+        applyBestCombo(entries, bestCombo);
+        render();
       }
 
       activeOptimization.timer = setTimeout(processChunk, 0);
