@@ -83,7 +83,7 @@ p {
 .scoreboard {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.7rem;
   margin-left: 0;
   font-variant-numeric: tabular-nums;
 }
