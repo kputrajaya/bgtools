@@ -46,11 +46,18 @@ const { loadAppFromFile } = require('./helpers');
   clickMain('FR16');
   clickMain('FR21');
   assert.equal(score(), '56', 'Wildfire blanks Knights before Angel action');
-  const angel = document.querySelector('[data-angel-card="CH08"]');
+  let angel = document.querySelector('[data-angel-card="CH08"]');
   assert.ok(angel, 'Angel has a protect selector');
-  angel.value = 'FR21';
+  assert.equal(angel.disabled, true, 'Angel input locked before full hand');
+  ['FR43', 'FR46', 'FR44', 'FR42', 'FR19'].forEach(clickMain);
+  assert.equal(count(), '8 / 8');
+  angel = document.querySelector('[data-angel-card="CH08"]');
+  assert.equal(angel.disabled, false, 'Angel input enabled at full hand');
+  assert.equal(angel.value, 'FR21', 'auto picks Knights to protect');
+  assert.equal(score(), '94', 'Angel protecting Knights restores its points');
+  angel.value = '';
   angel.dispatchEvent(new Event('change', { bubbles: true }));
-  assert.equal(score(), '68', 'Angel protecting Knights restores its points');
+  assert.equal(score(), '82', 'clearing Angel override removes protection');
 
   // Dark Queen reads the discard area.
   document.getElementById('reset').click();

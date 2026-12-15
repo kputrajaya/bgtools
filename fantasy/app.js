@@ -16,6 +16,8 @@ var playerCount = 2;
   const ANGEL = 'CH08';
   const DEFAULT_PLAYER_COUNT = 2;
   const MAX_DISCARD_SIZE = 20;
+  const AUTO_OPTIMIZE_LIMIT = 3000;
+  const INPUT_ACTION_IDS = new Set(['FR51', 'FR52', 'CH22', 'CH23', 'FR53', 'FR09', 'FR49', 'CH08']);
   const PLAYER_COUNTS = [2, 3, 4, 5, 6];
   const collator = new Intl.Collator('en', { sensitivity: 'base' });
 
@@ -81,6 +83,7 @@ var playerCount = 2;
     reset: document.getElementById('reset'),
   };
 
+  let lastAutoSignature = null;
   let bookDraft = { cardId: '', suit: '' };
 
   const HTML_ESCAPES = {
@@ -170,6 +173,130 @@ var playerCount = 2;
     hand.cardsInHand[cardId] = new CardInHand(card.card, actionData);
   }
 
+  function inputActionOptions(card, handCards) {
+    if (['FR51', 'FR52', 'CH22', 'CH23'].includes(card.id)) {
+      const relatedSuits = card.card.relatedSuits;
+      return [
+        undefined,
+        ...sortedRegularCards
+          .filter((candidate) => relatedSuits.includes(candidate.suit))
+          .map((candidate) => [candidate.id]),
+      ];
+    }
+
+    if (card.id === BOOK_OF_CHANGES) {
+      const options = [undefined];
+      for (const target of handCards) {
+        if (BOOK_TARGET_EXCLUDED.has(target.id)) {
+          continue;
+        }
+        for (const suit of regularSuits) {
+          options.push([target.id, suit]);
+        }
+      }
+      return options;
+    }
+
+    if (card.id === 'FR53' || card.id === 'FR09' || card.id === ANGEL) {
+      return [
+        undefined,
+        ...handCards
+          .filter((candidate) => candidate.id !== card.id)
+          .map((candidate) => [candidate.id]),
+      ];
+    }
+
+    return [undefined];
+  }
+
+  function clearInputActions() {
+    for (const card of hand.cards()) {
+      if (INPUT_ACTION_IDS.has(card.id) && Array.isArray(card.actionData)) {
+        applyAction(card.id, undefined);
+      }
+    }
+    resetBookDraft();
+  }
+
+  function autoStateSignature() {
+    const handIds = hand.cards().map((card) => card.id).join(',');
+    const itemIds = hand.faceDownCursedItems().map((card) => card.id).join(',');
+    const discardIds = discard.cards().map((card) => card.id).join(',');
+    return `${els.expansions.value}|${window.playerCount}|${handIds}|${itemIds}|${discardIds}`;
+  }
+
+  function optimizeInputActions() {
+    resetBookDraft();
+    const handCards = hand.cards();
+    const entries = handCards
+      .filter((card) => INPUT_ACTION_IDS.has(card.id))
+      .map((card) => ({ id: card.id, options: inputActionOptions(card, handCards) }));
+
+    if (!entries.length) {
+      return;
+    }
+
+    const evaluate = (combo) => {
+      for (let i = 0; i < entries.length; i += 1) {
+        applyAction(entries[i].id, combo[i]);
+      }
+      return hand.score(discard);
+    };
+
+    const totalCombos = entries.reduce((total, entry) => total * entry.options.length, 1);
+    let bestCombo;
+    let bestScore = -Infinity;
+
+    if (totalCombos <= AUTO_OPTIMIZE_LIMIT) {
+      const combo = new Array(entries.length);
+      const search = (index) => {
+        if (index === entries.length) {
+          const score = evaluate(combo);
+          if (score > bestScore) {
+            bestScore = score;
+            bestCombo = combo.slice();
+          }
+          return;
+        }
+        for (const option of entries[index].options) {
+          combo[index] = option;
+          search(index + 1);
+        }
+      };
+      search(0);
+    } else {
+      let combo = entries.map(() => undefined);
+      let currentScore = evaluate(combo);
+      for (let pass = 0; pass < 3; pass += 1) {
+        let improved = false;
+        for (let i = 0; i < entries.length; i += 1) {
+          let localBest = combo[i];
+          let localScore = currentScore;
+          for (const option of entries[i].options) {
+            const trial = combo.slice();
+            trial[i] = option;
+            const score = evaluate(trial);
+            if (score > localScore) {
+              localScore = score;
+              localBest = option;
+            }
+          }
+          if (localBest !== combo[i]) {
+            combo[i] = localBest;
+            currentScore = localScore;
+            improved = true;
+          }
+        }
+        if (!improved) break;
+      }
+      bestCombo = combo;
+    }
+
+    for (let i = 0; i < entries.length; i += 1) {
+      applyAction(entries[i].id, bestCombo[i]);
+    }
+  }
+
   function optionsMarkup(sortedChoices, currentId) {
     const grouped = new Map();
 
@@ -206,30 +333,30 @@ var playerCount = 2;
     return `<span class="inline-hint">${escapeHtml(text)}</span>`;
   }
 
-  function targetActionMarkup(card, choices, label, dataAttribute, placeholder) {
+  function targetActionMarkup(card, choices, label, dataAttribute, placeholder, locked) {
     const currentId = Array.isArray(card.actionData) ? card.actionData[0] : '';
 
     return inlineAction(
       label,
-      `<select ${dataAttribute}="${card.id}">
+      `<select ${dataAttribute}="${card.id}"${locked ? ' disabled' : ''}>
         <option value="">${placeholder}</option>
         ${optionsMarkup(choices, currentId)}
       </select>`
     );
   }
 
-  function copyActionMarkup(card, baseCard) {
+  function copyActionMarkup(card, baseCard, locked) {
     const choices = sortedRegularCards.filter((candidate) => baseCard.relatedSuits.includes(candidate.suit));
-    return targetActionMarkup(card, choices, 'Copy', 'data-copy-card', 'Choose card…');
+    return targetActionMarkup(card, choices, 'Copy', 'data-copy-card', 'Choose card…', locked);
   }
 
-  function doppelgangerActionMarkup(card, selected) {
+  function doppelgangerActionMarkup(card, selected, locked) {
     const ids = new Set(selected.filter((candidate) => candidate.id !== card.id).map((candidate) => candidate.id));
     const choices = choicesFromIds(ids);
-    return targetActionMarkup(card, choices, 'Copy', 'data-doppel-card', 'Choose card…');
+    return targetActionMarkup(card, choices, 'Copy', 'data-doppel-card', 'Choose card…', locked);
   }
 
-  function islandActionMarkup(card, selected) {
+  function islandActionMarkup(card, selected, locked) {
     const ids = new Set(
       selected
         .filter(
@@ -240,10 +367,10 @@ var playerCount = 2;
         .map((candidate) => candidate.id)
     );
     const choices = choicesFromIds(ids);
-    return targetActionMarkup(card, choices, 'Clear', 'data-island-card', 'No penalty');
+    return targetActionMarkup(card, choices, 'Clear', 'data-island-card', 'No penalty', locked);
   }
 
-  function bookActionMarkup(card, selected) {
+  function bookActionMarkup(card, selected, locked) {
     const state = getBookState(card);
     const ids = new Set(
       selected
@@ -252,12 +379,12 @@ var playerCount = 2;
     );
     const choices = choicesFromIds(ids);
 
-    const targetSelect = `<select id="book-card-select" data-book-card>
+    const targetSelect = `<select id="book-card-select" data-book-card${locked ? ' disabled' : ''}>
       <option value="">Card…</option>
       ${optionsMarkup(choices, state.cardId)}
     </select>`;
 
-    const suitSelect = `<select id="book-suit-select" data-book-suit>
+    const suitSelect = `<select id="book-suit-select" data-book-suit${locked ? ' disabled' : ''}>
       <option value="">Suit…</option>
       ${regularSuits
         .map(
@@ -277,10 +404,10 @@ var playerCount = 2;
     `;
   }
 
-  function angelActionMarkup(card, selected) {
+  function angelActionMarkup(card, selected, locked) {
     const ids = new Set(selected.filter((candidate) => candidate.id !== card.id).map((candidate) => candidate.id));
     const choices = choicesFromIds(ids);
-    return targetActionMarkup(card, choices, 'Protect', 'data-angel-card', 'Choose card…');
+    return targetActionMarkup(card, choices, 'Protect', 'data-angel-card', 'Choose card…', locked);
   }
 
   function playerCountMarkup() {
@@ -295,21 +422,21 @@ var playerCount = 2;
     );
   }
 
-  function actionMarkup(card, baseCard, selected) {
+  function actionMarkup(card, baseCard, selected, locked) {
     if (card.id === 'FR51' || card.id === 'FR52' || card.id === 'CH22' || card.id === 'CH23') {
-      return copyActionMarkup(card, baseCard);
+      return copyActionMarkup(card, baseCard, locked);
     }
     if (card.id === 'FR53') {
-      return doppelgangerActionMarkup(card, selected);
+      return doppelgangerActionMarkup(card, selected, locked);
     }
     if (card.id === 'FR09') {
-      return islandActionMarkup(card, selected);
+      return islandActionMarkup(card, selected, locked);
     }
     if (card.id === BOOK_OF_CHANGES) {
-      return bookActionMarkup(card, selected);
+      return bookActionMarkup(card, selected, locked);
     }
     if (card.id === ANGEL) {
-      return angelActionMarkup(card, selected);
+      return angelActionMarkup(card, selected, locked);
     }
     if (card.referencesPlayerCount) {
       return playerCountMarkup();
@@ -348,13 +475,13 @@ var playerCount = 2;
     `;
   }
 
-  function handCardMarkup(card, selectedMap, handCards) {
+  function handCardMarkup(card, selectedMap, handCards, locked) {
     const selectedCard = selectedMap.get(card.id);
     const isSelected = Boolean(selectedCard);
     const canAdd = isSelected || hand._canAdd(card);
 
     const button = pillMarkup(card, { isSelected, canAdd });
-    const action = isSelected ? actionMarkup(selectedCard, card, handCards) : '';
+    const action = isSelected ? actionMarkup(selectedCard, card, handCards, locked) : '';
 
     return button + action;
   }
@@ -375,14 +502,14 @@ var playerCount = 2;
     `;
   }
 
-  function renderCatalog(selected, handCards) {
+  function renderCatalog(selected, handCards, locked) {
     const selectedMap = new Map(selected.map((card) => [card.id, card]));
 
     els.categories.innerHTML = regularSuits
       .map((suit) => {
         const pills = regularCardsBySuit
           .get(suit)
-          .map((card) => handCardMarkup(card, selectedMap, handCards))
+          .map((card) => handCardMarkup(card, selectedMap, handCards, locked))
           .join('');
 
         return categoryMarkup(suit, pills, 'catalog');
@@ -390,7 +517,7 @@ var playerCount = 2;
       .join('');
   }
 
-  function renderCursedItems(selected, handCards) {
+  function renderCursedItems(selected, handCards, locked) {
     const enabled = els.expansions.value === 'items' || els.expansions.value === 'both';
 
     els.cursedPanel.hidden = !enabled;
@@ -406,7 +533,7 @@ var playerCount = 2;
     els.cursedCount.textContent = String(selectedItems.length);
 
     const pills = itemCards
-      .map((card) => handCardMarkup(card, selectedMap, handCards))
+      .map((card) => handCardMarkup(card, selectedMap, handCards, locked))
       .join('');
 
     els.cursedCategories.innerHTML = `<div class="pills" role="group" aria-label="Cursed items">${pills}</div>`;
@@ -606,6 +733,15 @@ var playerCount = 2;
     if (discardParam) {
       loadDiscardFromString(discardParam);
     }
+
+    if (
+      hand.size() >= hand.limit() &&
+      hand
+        .cards()
+        .some((card) => INPUT_ACTION_IDS.has(card.id) && Array.isArray(card.actionData))
+    ) {
+      lastAutoSignature = autoStateSignature();
+    }
   }
 
   function updateUrl() {
@@ -743,14 +879,27 @@ var playerCount = 2;
   }
 
   function render() {
+    const isFull = hand.size() >= hand.limit();
+
+    if (isFull) {
+      const signature = autoStateSignature();
+      if (signature !== lastAutoSignature) {
+        optimizeInputActions();
+        lastAutoSignature = signature;
+      }
+    } else {
+      clearInputActions();
+      lastAutoSignature = null;
+    }
+
     const score = hand.score(discard);
     const selected = allSelectedCards();
     const handCards = selectedCards();
 
     normalizeBookDraft(handCards);
     updateHeader(score);
-    renderCatalog(selected, handCards);
-    renderCursedItems(selected, handCards);
+    renderCatalog(selected, handCards, !isFull);
+    renderCursedItems(selected, handCards, !isFull);
     renderDiscard();
     fitInlineSelects();
     updateUrl();
@@ -831,6 +980,10 @@ var playerCount = 2;
   });
 
   function handleChange(select) {
+    if (select.disabled) {
+      return;
+    }
+
     const singleTargetAction = ['copyCard', 'doppelCard', 'islandCard', 'angelCard'].find(
       (key) => key in select.dataset
     );

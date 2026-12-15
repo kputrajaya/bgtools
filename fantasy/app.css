@@ -212,6 +212,11 @@ p {
   field-sizing: content;
 }
 
+.inline-action select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .inline-action.book-action {
   gap: 0.2rem;
 }

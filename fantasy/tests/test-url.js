@@ -49,6 +49,7 @@ function startServer() {
   clickMain('FR49'); // Book of Changes
   clickMain('FR19'); // Lightning
   clickMain('CH22'); // Shapeshifter (Suits expansion)
+  ['FR02', 'FR04', 'FR05', 'FR07'].forEach(clickMain); // fill to 9-card limit
   clickItem('CH39'); // Treasure Chest
   clickItem('CH24'); // Spyglass
   clickDiscard('FR01');
@@ -75,7 +76,7 @@ function startServer() {
 
   assert.match(url, /[?&]m=b(&|$)/, 'mode encoded as b');
   assert.match(url, /[?&]p=3(&|$)/, 'players encoded as p=3');
-  assert.match(url, /[?&]c=CH06,CH11,FR49:FR19:flood,FR19,CH22:FR39(&|$)/, 'cards and args encoded in c');
+  assert.match(url, /[?&]c=CH06,CH11,FR49:FR19:flood,FR19,CH22:FR39,FR02,FR04,FR05,FR07(&|$)/, 'cards and args encoded in c');
   assert.match(url, /[?&]i=CH39,CH24(&|$)/, 'items encoded as i');
   assert.match(url, /[?&]d=FR01,CH17(&|$)/, 'discards encoded as d');
   assert.doesNotMatch(url, /[?&]a=/, 'separate actions param is gone');
@@ -89,7 +90,7 @@ function startServer() {
   assert.equal(dom2.window.playerCount, 3, 'player count restored');
 
   const selectedCards = [...d2.querySelectorAll('#categories .pill.is-selected')].map((b) => b.dataset.cardId);
-  assert.deepEqual(selectedCards.sort(), ['CH06', 'CH11', 'CH22', 'FR19', 'FR49']);
+  assert.deepEqual(selectedCards.sort(), ['CH06', 'CH11', 'CH22', 'FR02', 'FR04', 'FR05', 'FR07', 'FR19', 'FR49']);
 
   const selectedItems = [...d2.querySelectorAll('#cursed-categories .pill.is-selected')].map((b) => b.dataset.cardId);
   assert.deepEqual(selectedItems.sort(), ['CH24', 'CH39']);

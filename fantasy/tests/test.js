@@ -27,14 +27,21 @@ const { loadAppFromFile } = require('./helpers');
   assert.equal(score(), '0');
   assert.equal(count(), '0 / 7');
 
-  // Seven clicks fill the hand; other cards are disabled.
-  pick('FR21', 'FR31', 'FR32', 'FR22', 'FR25', 'FR36', 'FR53');
+  // Inputs stay read-only until hand is full; then auto-optimize.
+  document.getElementById('reset').click();
+  pick('FR21', 'FR31', 'FR32', 'FR22', 'FR25', 'FR53');
+  let doppelSelect = document.querySelector('[data-doppel-card="FR53"]');
+  assert.ok(doppelSelect, 'Doppelgänger has a hand-copy selector');
+  assert.equal(doppelSelect.disabled, true, 'inputs disabled before hand is full');
+  assert.equal(doppelSelect.value, '', 'no action chosen before full hand');
+  pick('FR36');
   assert.equal(count(), '7 / 7', 'seven cards selected');
   assert.equal(document.querySelector('[data-card-id="FR38"]').getAttribute('aria-disabled'), 'true', 'other cards disabled at 7');
+  doppelSelect = document.querySelector('[data-doppel-card="FR53"]');
+  assert.equal(doppelSelect.disabled, false, 'inputs enabled at full hand');
+  assert.notEqual(doppelSelect.value, '', 'auto-optimizer selected a copy target');
 
-  // Doppelgänger copies a card already in hand.
-  const doppelSelect = document.querySelector('[data-doppel-card="FR53"]');
-  assert.ok(doppelSelect, 'Doppelgänger has a hand-copy selector');
+  // Manual override is respected while hand stays unchanged.
   doppelSelect.value = 'FR21';
   doppelSelect.dispatchEvent(new Event('change', { bubbles: true }));
   assert.equal(score(), '258', 'Doppelgänger copying Knights adds a fourth Army');
@@ -43,32 +50,58 @@ const { loadAppFromFile } = require('./helpers');
   document.getElementById('reset').click();
   pick('FR08', 'FR09', 'FR21', 'FR19');
   assert.equal(score(), '57', 'Great Flood blanks Knights before Island action');
-  const islandSelect = document.querySelector('[data-island-card="FR09"]');
+  let islandSelect = document.querySelector('[data-island-card="FR09"]');
   assert.ok(islandSelect, 'Island has a penalty-target selector');
-  islandSelect.value = 'FR08';
+  assert.equal(islandSelect.disabled, true, 'Island input locked before full hand');
+  pick('FR43', 'FR38', 'FR42');
+  assert.equal(count(), '7 / 7');
+  islandSelect = document.querySelector('[data-island-card="FR09"]');
+  assert.equal(islandSelect.disabled, false, 'Island input enabled at full hand');
+  assert.equal(islandSelect.value, 'FR08', 'auto picks Great Flood as Island target');
+  assert.equal(score(), '83', 'Island auto-clearing Great Flood unblanks Knights');
+  islandSelect.value = 'FR19';
   islandSelect.dispatchEvent(new Event('change', { bubbles: true }));
-  assert.equal(score(), '69', 'Island clearing Great Flood unblanks Knights');
+  assert.equal(score(), '71', 'manual Island override respected');
+  click('FR42');
+  assert.equal(document.querySelector('[data-island-card="FR09"]').disabled, true, 'input locks again below full hand');
+  assert.equal(document.querySelector('[data-island-card="FR09"]').value, '');
 
   // Book of Changes retargets a card's suit.
   document.getElementById('reset').click();
   pick('FR49', 'FR11', 'FR10', 'FR19');
   assert.equal(score(), '66', 'base score before Book of Changes');
-  const bookCard = document.querySelector('[data-book-card]');
+  let bookCard = document.querySelector('[data-book-card]');
+  assert.equal(bookCard.disabled, true, 'Book inputs locked before full hand');
+  pick('FR43', 'FR46', 'FR44');
+  assert.equal(count(), '7 / 7');
+  bookCard = document.querySelector('[data-book-card]');
+  assert.equal(bookCard.disabled, false, 'Book inputs enabled at full hand');
+  assert.notEqual(bookCard.value, '', 'Book auto-selected a target');
   bookCard.value = 'FR19';
   bookCard.dispatchEvent(new Event('change', { bubbles: true }));
   const bookSuit = document.querySelector('[data-book-suit]');
   bookSuit.value = 'flood';
   bookSuit.dispatchEvent(new Event('change', { bubbles: true }));
-  assert.equal(score(), '91', 'Book of Changes turning Lightning into a Flood scores 91');
+  assert.equal(score(), '105', 'Book of Changes turning Lightning into a Flood scores 105 with fillers');
 
   // Shapeshifter counts as a wizard for Candle and Bell Tower.
   document.getElementById('reset').click();
   pick('FR17', 'FR49', 'FR03', 'FR51');
   assert.equal(score(), '13', 'base score before Shapeshifter copy');
-  const copySelect = document.querySelector('[data-copy-card="FR51"]');
+  let copySelect = document.querySelector('[data-copy-card="FR51"]');
+  assert.equal(copySelect.disabled, true, 'Shapeshifter input locked before full hand');
+  pick('FR43', 'FR46', 'FR44');
+  assert.equal(count(), '7 / 7');
+  copySelect = document.querySelector('[data-copy-card="FR51"]');
+  assert.equal(copySelect.disabled, false, 'Shapeshifter input enabled at full hand');
+  // Clear auto Book inputs so manual Shapeshifter choice is isolated.
+  const autoBookCard = document.querySelector('[data-book-card]');
+  autoBookCard.value = '';
+  autoBookCard.dispatchEvent(new Event('change', { bubbles: true }));
+  copySelect = document.querySelector('[data-copy-card="FR51"]');
   copySelect.value = 'FR26';
   copySelect.dispatchEvent(new Event('change', { bubbles: true }));
-  assert.equal(score(), '128', 'Shapeshifter copying a wizard scores 128');
+  assert.equal(score(), '142', 'Shapeshifter copying a wizard scores 142 with fillers');
 
   // Necromancer grants an eighth slot once a qualifying card is present.
   document.getElementById('reset').click();

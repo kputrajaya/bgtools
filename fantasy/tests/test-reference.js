@@ -48,7 +48,7 @@ function randomChoice(items) {
       let changed = false;
       for (const selector of ['[data-copy-card]', '[data-doppel-card]', '[data-island-card]', '[data-angel-card]']) {
         const select = document.querySelector(selector);
-        if (!select) continue;
+        if (!select || select.disabled) continue;
         const options = [...select.options].map((option) => option.value);
         select.value = randomChoice(options);
         dispatch(dom, select, 'change');
@@ -58,7 +58,7 @@ function randomChoice(items) {
       if (changed) continue;
 
       const bookCard = document.querySelector('[data-book-card]');
-      if (bookCard) {
+      if (bookCard && !bookCard.disabled) {
         const cardOptions = [...bookCard.options].map((option) => option.value);
         bookCard.value = randomChoice(cardOptions);
         dispatch(dom, bookCard, 'change');
@@ -85,29 +85,29 @@ function randomChoice(items) {
 
     for (const id of selectedIds) {
       const copy = document.querySelector(`[data-copy-card="${id}"]`);
-      if (copy) {
+      if (copy && !copy.disabled) {
         if (copy.value) data[id] = [copy.value];
         continue;
       }
       const doppel = document.querySelector(`[data-doppel-card="${id}"]`);
-      if (doppel) {
+      if (doppel && !doppel.disabled) {
         if (doppel.value) data[id] = [doppel.value];
         continue;
       }
       const island = document.querySelector(`[data-island-card="${id}"]`);
-      if (island) {
+      if (island && !island.disabled) {
         if (island.value) data[id] = [island.value];
         continue;
       }
       const angel = document.querySelector(`[data-angel-card="${id}"]`);
-      if (angel) {
+      if (angel && !angel.disabled) {
         if (angel.value) data[id] = [angel.value];
         continue;
       }
     }
 
     const bookCard = document.querySelector('[data-book-card]');
-    if (bookCard) {
+    if (bookCard && !bookCard.disabled) {
       const bookSuit = document.querySelector('[data-book-suit]');
       if (bookCard.value && bookSuit.value) {
         data.FR49 = [bookCard.value, bookSuit.value];
