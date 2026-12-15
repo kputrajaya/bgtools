@@ -793,7 +793,7 @@ var playerCount = 2;
   function expansionModeFromParam(value) {
     if (value === 'i') return 'items';
     if (value === 's') return 'suits';
-    if (value === 'b') return 'both';
+    if (value === 'a') return 'both';
     return 'core';
   }
 
@@ -851,7 +851,7 @@ var playerCount = 2;
     const discardIds = discard.cards().map((card) => card.id);
 
     if (mode !== 'core') {
-      const modeCode = mode === 'items' ? 'i' : mode === 'suits' ? 's' : 'b';
+      const modeCode = mode === 'items' ? 'i' : mode === 'suits' ? 's' : 'a';
       params.push(`m=${modeCode}`);
       if (Number(window.playerCount) !== DEFAULT_PLAYER_COUNT) {
         params.push(`p=${Number(window.playerCount)}`);

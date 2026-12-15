@@ -69,7 +69,7 @@ function startServer() {
   const countBefore = document.getElementById('count').textContent;
   const url = dom.window.location.href;
 
-  assert.match(url, /[?&]m=b(&|$)/, 'mode encoded as b');
+  assert.match(url, /[?&]m=a(&|$)/, 'mode encoded as a');
   assert.match(url, /[?&]p=3(&|$)/, 'players encoded as p=3');
   assert.match(
     url,
