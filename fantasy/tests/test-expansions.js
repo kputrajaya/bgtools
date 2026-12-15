@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { loadAppFromFile } = require('./helpers');
+const { loadAppFromFile, waitForOptimization } = require('./helpers');
 
 (async () => {
   const dom = await loadAppFromFile();
@@ -155,6 +155,17 @@ const { loadAppFromFile } = require('./helpers');
     'false',
     'discard slot re-enabled after removing one'
   );
+
+  // >10,000-combo fallback: coordinate seed + pruned budgeted search completes.
+  setExpansion('both');
+  document.getElementById('reset').click();
+  ['CH22', 'CH23', 'FR53', 'FR49', 'FR09', 'CH08', 'FR01', 'FR02'].forEach(clickMain);
+  assert.equal(count(), '8 / 8');
+  assert.equal(document.body.classList.contains('is-optimizing'), true, 'large search runs async');
+  await waitForOptimization(dom, 30000);
+  assert.equal(document.body.classList.contains('is-optimizing'), false, 'large search completes');
+  assert.ok(Number.isFinite(Number(score())), 'large search produces finite score');
+  assert.equal(document.querySelectorAll('#categories select:disabled').length, 0, 'inputs unlock after fallback');
 
   setExpansion('core');
   assert.equal(document.getElementById('cursed-panel').hidden, true, 'cursed panel hides again');
