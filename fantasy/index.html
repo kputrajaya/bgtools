@@ -8,14 +8,13 @@
     <link rel="icon" href="/favicon-16.png" sizes="16x16" />
     <link rel="icon" href="/favicon-32.png" sizes="32x32" />
     <link rel="icon" href="/favicon-96.png" sizes="96x96" />
-    <link rel="stylesheet" href="app.css?v=56" />
+    <link rel="stylesheet" href="app.css?v=59" />
   </head>
   <body>
     <header class="topbar">
       <div class="topbar-inner">
         <div class="scoreboard" aria-live="polite">
           <span class="score-value" id="score">0</span>
-          <span class="score-label">points</span>
           <span class="score-count" id="count">0 / 7</span>
         </div>
 
@@ -24,6 +23,14 @@
           <option value="items">Items</option>
           <option value="suits">Suits</option>
           <option value="both">Items + Suits</option>
+        </select>
+
+        <select class="player-select" id="player-count" aria-label="Player count" title="Player count">
+          <option value="2" selected>2P</option>
+          <option value="3">3P</option>
+          <option value="4">4P</option>
+          <option value="5">5P</option>
+          <option value="6">6P</option>
         </select>
 
         <button class="reset" id="reset" type="button">Reset</button>
@@ -52,10 +59,10 @@
       <div class="card-detail-body" id="card-detail-body"></div>
     </div>
 
-    <script src="engine/deck.js?v=56"></script>
-    <script src="engine/discard.js?v=56"></script>
-    <script src="engine/hand.js?v=56"></script>
-    <script src="card-details.js?v=56"></script>
-    <script src="app.js?v=56"></script>
+    <script src="engine/deck.js?v=59"></script>
+    <script src="engine/discard.js?v=59"></script>
+    <script src="engine/hand.js?v=59"></script>
+    <script src="card-details.js?v=59"></script>
+    <script src="app.js?v=59"></script>
   </body>
 </html>

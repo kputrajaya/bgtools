@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { loadAppFromFile } = require('./helpers');
+const { loadAppFromFile, waitForOptimization } = require('./helpers');
 
 (async () => {
   const dom = await loadAppFromFile();
@@ -34,7 +34,7 @@ const { loadAppFromFile } = require('./helpers');
   // Genie needs the player count.
   clickMain('CH06');
   assert.equal(score(), '-40', 'Genie scores -40 with default two players');
-  const players = document.querySelector('[data-player-count]');
+  const players = document.getElementById('player-count');
   assert.ok(players, 'Genie shows a player-count input');
   players.value = '4';
   players.dispatchEvent(new Event('change', { bubbles: true }));
@@ -101,11 +101,11 @@ const { loadAppFromFile } = require('./helpers');
   // Spyglass reads player count.
   document.getElementById('reset').click();
   clickCursed('CH24');
-  let spyPlayers = document.querySelector('[data-player-count]');
+  let spyPlayers = document.getElementById('player-count');
   spyPlayers.value = '4';
   spyPlayers.dispatchEvent(new Event('change', { bubbles: true }));
   assert.equal(score(), '-1', 'Spyglass scores -1 with four players');
-  spyPlayers = document.querySelector('[data-player-count]');
+  spyPlayers = document.getElementById('player-count');
   spyPlayers.value = '2';
   spyPlayers.dispatchEvent(new Event('change', { bubbles: true }));
   assert.equal(score(), '-10', 'Spyglass scores -10 with two players');
@@ -156,12 +156,14 @@ const { loadAppFromFile } = require('./helpers');
     'discard slot re-enabled after removing one'
   );
 
-  // >10,000-combo fallback: beam search completes synchronously.
+  // >5,000-combo fallback: chunked beam search completes.
   setExpansion('both');
   document.getElementById('reset').click();
   ['CH22', 'CH23', 'FR53', 'FR49', 'FR09', 'CH08', 'FR01', 'FR02'].forEach(clickMain);
   assert.equal(count(), '8 / 8');
-  assert.equal(document.body.classList.contains('is-optimizing'), false, 'beam fallback runs sync');
+  assert.equal(document.body.classList.contains('is-optimizing'), true, 'beam fallback runs async');
+  await waitForOptimization(dom, 30000);
+  assert.equal(document.body.classList.contains('is-optimizing'), false, 'beam fallback completes');
   assert.ok(Number.isFinite(Number(score())), 'large search produces finite score');
   assert.equal(document.querySelectorAll('#categories select:disabled').length, 0, 'inputs unlocked after beam fallback');
 

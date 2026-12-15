@@ -56,7 +56,7 @@ function startServer() {
   clickDiscard('FR01');
   clickDiscard('CH17');
 
-  const players = document.querySelector('[data-player-count]');
+  const players = document.getElementById('player-count');
   players.value = '3';
   dispatch(dom, players, 'change');
   await waitForOptimization(dom);
