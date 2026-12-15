@@ -17,7 +17,7 @@ var playerCount = 2;
   const DEFAULT_PLAYER_COUNT = 2;
   const MAX_DISCARD_SIZE = 20;
   const AUTO_OPTIMIZE_LIMIT = 10000;
-  const AUTO_PROGRESS_AFTER = 1000;
+  const AUTO_ASYNC_THRESHOLD = 1000;
   const AUTO_CHUNK_SIZE = 100;
   const BEAM_WIDTH = 12;
   const INPUT_ACTION_IDS = new Set(['FR51', 'FR52', 'CH22', 'CH23', 'FR53', 'FR09', 'FR49', 'CH08']);
@@ -301,7 +301,6 @@ var playerCount = 2;
     let evaluated = 0;
     let bestScore = -Infinity;
     let bestCombo = combo.slice();
-    let bestChanged = false;
 
     const advance = () => {
       for (let i = entries.length - 1; i >= 0; i -= 1) {
@@ -337,7 +336,6 @@ var playerCount = 2;
         if (score > bestScore) {
           bestScore = score;
           bestCombo = combo.slice();
-          bestChanged = true;
         }
         more = advance();
       }
@@ -345,12 +343,6 @@ var playerCount = 2;
       if (!more || evaluated >= totalCombos) {
         finish();
         return;
-      }
-
-      if (evaluated % AUTO_PROGRESS_AFTER === 0 && bestChanged) {
-        bestChanged = false;
-        applyBestCombo(entries, bestCombo);
-        render();
       }
 
       activeOptimization.timer = setTimeout(processChunk, 0);
@@ -412,7 +404,7 @@ var playerCount = 2;
 
     if (plan.totalCombos > AUTO_OPTIMIZE_LIMIT) {
       runBeamOptimization(plan.entries);
-    } else if (plan.totalCombos > AUTO_PROGRESS_AFTER) {
+    } else if (plan.totalCombos > AUTO_ASYNC_THRESHOLD) {
       startAsyncOptimization(plan, signature);
     } else {
       runSyncExhaustiveOptimization(plan);
