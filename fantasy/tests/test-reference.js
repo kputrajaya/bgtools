@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { APP_ROOT, loadAppFromFile, dispatch } = require('./helpers');
+const { APP_ROOT, loadAppFromFile, dispatch, waitForOptimization } = require('./helpers');
 
 const ENGINE_FILES = ['deck.js', 'discard.js', 'hand.js'];
 const engineDir = path.join(APP_ROOT, 'engine');
@@ -43,7 +43,7 @@ function randomChoice(items) {
   const expansionSelect = document.getElementById('expansions');
   const modes = ['core', 'items', 'suits', 'both'];
 
-  function configureActionSelectors() {
+  async function configureActionSelectors() {
     for (let guard = 0; guard < 20; guard += 1) {
       let changed = false;
       for (const selector of ['[data-copy-card]', '[data-doppel-card]', '[data-island-card]', '[data-angel-card]']) {
@@ -77,6 +77,7 @@ function randomChoice(items) {
     if (players) {
       players.value = String(randomChoice([2, 3, 4, 5, 6]));
       dispatch(dom, players, 'change');
+      await waitForOptimization(dom);
     }
   }
 
@@ -202,7 +203,9 @@ function randomChoice(items) {
       }
     }
 
-    configureActionSelectors();
+    await waitForOptimization(dom);
+    await configureActionSelectors();
+    await waitForOptimization(dom);
 
     const selectedIds = [...document.querySelectorAll('#categories .pill.is-selected')].map((b) => b.dataset.cardId);
     const selectedItemIds = [...document.querySelectorAll('#cursed-categories .pill.is-selected')].map((b) => b.dataset.cardId);

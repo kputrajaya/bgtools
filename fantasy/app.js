@@ -16,7 +16,9 @@ var playerCount = 2;
   const ANGEL = 'CH08';
   const DEFAULT_PLAYER_COUNT = 2;
   const MAX_DISCARD_SIZE = 20;
-  const AUTO_OPTIMIZE_LIMIT = 3000;
+  const AUTO_OPTIMIZE_LIMIT = 10000;
+  const AUTO_PROGRESS_AFTER = 1000;
+  const AUTO_CHUNK_SIZE = 100;
   const INPUT_ACTION_IDS = new Set(['FR51', 'FR52', 'CH22', 'CH23', 'FR53', 'FR09', 'FR49', 'CH08']);
   const PLAYER_COUNTS = [2, 3, 4, 5, 6];
   const collator = new Intl.Collator('en', { sensitivity: 'base' });
@@ -84,6 +86,8 @@ var playerCount = 2;
   };
 
   let lastAutoSignature = null;
+  let activeOptimization = null;
+  let optimizing = false;
   let bookDraft = { cardId: '', suit: '' };
 
   const HTML_ESCAPES = {
@@ -225,75 +229,179 @@ var playerCount = 2;
     return `${els.expansions.value}|${window.playerCount}|${handIds}|${itemIds}|${discardIds}`;
   }
 
-  function optimizeInputActions() {
+  function setScoreDisplay(score) {
+    els.score.textContent = String(score);
+    els.score.classList.toggle('is-negative', score < 0);
+  }
+
+  function cancelOptimization() {
+    if (activeOptimization) {
+      clearTimeout(activeOptimization.timer);
+      activeOptimization = null;
+    }
+    optimizing = false;
+  }
+
+  function prepareOptimization() {
     resetBookDraft();
     const handCards = hand.cards();
     const entries = handCards
       .filter((card) => INPUT_ACTION_IDS.has(card.id))
       .map((card) => ({ id: card.id, options: inputActionOptions(card, handCards) }));
 
+    for (const entry of entries) {
+      applyAction(entry.id, undefined);
+    }
+
+    const totalCombos = entries.reduce((total, entry) => total * entry.options.length, 1);
+    return { entries: entries.length ? entries : [], totalCombos: entries.length ? totalCombos : 0 };
+  }
+
+  function evaluateCombo(entries, combo) {
+    for (let i = 0; i < entries.length; i += 1) {
+      applyAction(entries[i].id, combo[i]);
+    }
+    return hand.score(discard);
+  }
+
+  function applyBestCombo(entries, combo) {
+    for (let i = 0; i < entries.length; i += 1) {
+      applyAction(entries[i].id, combo[i]);
+    }
+  }
+
+  function runSyncExhaustiveOptimization({ entries, totalCombos }) {
+    let bestCombo = null;
+    let bestScore = -Infinity;
+    const combo = new Array(entries.length);
+
+    const search = (index) => {
+      if (index === entries.length) {
+        const score = evaluateCombo(entries, combo);
+        if (score > bestScore) {
+          bestScore = score;
+          bestCombo = combo.slice();
+        }
+        return;
+      }
+      for (const option of entries[index].options) {
+        combo[index] = option;
+        search(index + 1);
+      }
+    };
+
+    search(0);
+    applyBestCombo(entries, bestCombo);
+  }
+
+  function startAsyncOptimization({ entries, totalCombos }, signature) {
+    const counters = new Array(entries.length).fill(0);
+    const combo = entries.map((entry) => entry.options[0]);
+    let evaluated = 0;
+    let bestScore = -Infinity;
+    let bestCombo = combo.slice();
+
+    const advance = () => {
+      for (let i = entries.length - 1; i >= 0; i -= 1) {
+        counters[i] += 1;
+        if (counters[i] < entries[i].options.length) {
+          for (let j = i; j < entries.length; j += 1) {
+            combo[j] = entries[j].options[counters[j]];
+          }
+          return true;
+        }
+        counters[i] = 0;
+        combo[i] = entries[i].options[0];
+      }
+      return false;
+    };
+
+    const finish = () => {
+      activeOptimization = null;
+      optimizing = false;
+      applyBestCombo(entries, bestCombo);
+      render();
+    };
+
+    const processChunk = () => {
+      if (!activeOptimization || activeOptimization.signature !== signature) {
+        return;
+      }
+
+      let more = true;
+      for (let count = 0; count < AUTO_CHUNK_SIZE && more; count += 1) {
+        const score = evaluateCombo(entries, combo);
+        evaluated += 1;
+        if (score > bestScore) {
+          bestScore = score;
+          bestCombo = combo.slice();
+          if (evaluated > AUTO_PROGRESS_AFTER) {
+            setScoreDisplay(bestScore);
+          }
+        }
+        more = advance();
+      }
+
+      if (!more || evaluated >= totalCombos) {
+        finish();
+        return;
+      }
+
+      activeOptimization.timer = setTimeout(processChunk, 0);
+    };
+
+    activeOptimization = { signature, timer: null };
+    optimizing = true;
+    activeOptimization.timer = setTimeout(processChunk, 0);
+  }
+
+  function runCoordinateOptimization(entries) {
     if (!entries.length) {
       return;
     }
 
-    const evaluate = (combo) => {
+    let combo = entries.map(() => undefined);
+    let currentScore = evaluateCombo(entries, combo);
+
+    for (let pass = 0; pass < 3; pass += 1) {
+      let improved = false;
       for (let i = 0; i < entries.length; i += 1) {
-        applyAction(entries[i].id, combo[i]);
+        let localBest = combo[i];
+        let localScore = currentScore;
+        for (const option of entries[i].options) {
+          const trial = combo.slice();
+          trial[i] = option;
+          const score = evaluateCombo(entries, trial);
+          if (score > localScore) {
+            localScore = score;
+            localBest = option;
+          }
+        }
+        if (localBest !== combo[i]) {
+          combo[i] = localBest;
+          currentScore = localScore;
+          improved = true;
+        }
       }
-      return hand.score(discard);
-    };
+      if (!improved) break;
+    }
+    applyBestCombo(entries, combo);
+  }
 
-    const totalCombos = entries.reduce((total, entry) => total * entry.options.length, 1);
-    let bestCombo;
-    let bestScore = -Infinity;
-
-    if (totalCombos <= AUTO_OPTIMIZE_LIMIT) {
-      const combo = new Array(entries.length);
-      const search = (index) => {
-        if (index === entries.length) {
-          const score = evaluate(combo);
-          if (score > bestScore) {
-            bestScore = score;
-            bestCombo = combo.slice();
-          }
-          return;
-        }
-        for (const option of entries[index].options) {
-          combo[index] = option;
-          search(index + 1);
-        }
-      };
-      search(0);
-    } else {
-      let combo = entries.map(() => undefined);
-      let currentScore = evaluate(combo);
-      for (let pass = 0; pass < 3; pass += 1) {
-        let improved = false;
-        for (let i = 0; i < entries.length; i += 1) {
-          let localBest = combo[i];
-          let localScore = currentScore;
-          for (const option of entries[i].options) {
-            const trial = combo.slice();
-            trial[i] = option;
-            const score = evaluate(trial);
-            if (score > localScore) {
-              localScore = score;
-              localBest = option;
-            }
-          }
-          if (localBest !== combo[i]) {
-            combo[i] = localBest;
-            currentScore = localScore;
-            improved = true;
-          }
-        }
-        if (!improved) break;
-      }
-      bestCombo = combo;
+  function optimizeInputActions(signature) {
+    const plan = prepareOptimization();
+    if (!plan.totalCombos) {
+      return;
     }
 
-    for (let i = 0; i < entries.length; i += 1) {
-      applyAction(entries[i].id, bestCombo[i]);
+    if (plan.totalCombos <= AUTO_OPTIMIZE_LIMIT) {
+      if (plan.totalCombos > AUTO_PROGRESS_AFTER) {
+        startAsyncOptimization(plan, signature);
+      } else {
+        runSyncExhaustiveOptimization(plan);
+      }
+    } else {
+      runCoordinateOptimization(plan.entries);
     }
   }
 
@@ -577,8 +685,7 @@ var playerCount = 2;
   }
 
   function updateHeader(score) {
-    els.score.textContent = String(score);
-    els.score.classList.toggle('is-negative', score < 0);
+    setScoreDisplay(score);
     els.count.textContent = `${hand.size()} / ${hand.limit()}`;
   }
 
@@ -884,24 +991,28 @@ var playerCount = 2;
     if (isFull) {
       const signature = autoStateSignature();
       if (signature !== lastAutoSignature) {
-        optimizeInputActions();
+        cancelOptimization();
         lastAutoSignature = signature;
+        optimizeInputActions(signature);
       }
     } else {
+      cancelOptimization();
       clearInputActions();
       lastAutoSignature = null;
     }
 
+    const inputsLocked = !isFull || optimizing;
     const score = hand.score(discard);
     const selected = allSelectedCards();
     const handCards = selectedCards();
 
     normalizeBookDraft(handCards);
     updateHeader(score);
-    renderCatalog(selected, handCards, !isFull);
-    renderCursedItems(selected, handCards, !isFull);
+    renderCatalog(selected, handCards, inputsLocked);
+    renderCursedItems(selected, handCards, inputsLocked);
     renderDiscard();
     fitInlineSelects();
+    document.body.classList.toggle('is-optimizing', optimizing);
     updateUrl();
   }
 

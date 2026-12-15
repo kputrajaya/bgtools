@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { loadAppFromFile } = require('./helpers');
+const { loadAppFromFile, waitForOptimization } = require('./helpers');
 
 (async () => {
   const dom = await loadAppFromFile();
@@ -91,6 +91,7 @@ const { loadAppFromFile } = require('./helpers');
   let copySelect = document.querySelector('[data-copy-card="FR51"]');
   assert.equal(copySelect.disabled, true, 'Shapeshifter input locked before full hand');
   pick('FR43', 'FR46', 'FR44');
+  await waitForOptimization(dom);
   assert.equal(count(), '7 / 7');
   copySelect = document.querySelector('[data-copy-card="FR51"]');
   assert.equal(copySelect.disabled, false, 'Shapeshifter input enabled at full hand');

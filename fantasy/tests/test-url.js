@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const { APP_ROOT: ROOT, loadAppFromUrl, dispatch } = require('./helpers');
+const { APP_ROOT: ROOT, loadAppFromUrl, dispatch, waitForOptimization } = require('./helpers');
 const MIME = {
   '.html': 'text/html',
   '.css': 'text/css',
@@ -50,6 +50,7 @@ function startServer() {
   clickMain('FR19'); // Lightning
   clickMain('CH22'); // Shapeshifter (Suits expansion)
   ['FR02', 'FR04', 'FR05', 'FR07'].forEach(clickMain); // fill to 9-card limit
+  await waitForOptimization(dom);
   clickItem('CH39'); // Treasure Chest
   clickItem('CH24'); // Spyglass
   clickDiscard('FR01');
@@ -58,6 +59,7 @@ function startServer() {
   const players = document.querySelector('[data-player-count]');
   players.value = '3';
   dispatch(dom, players, 'change');
+  await waitForOptimization(dom);
 
   let shape = document.querySelector('[data-copy-card="CH22"]');
   shape.value = 'FR39';
