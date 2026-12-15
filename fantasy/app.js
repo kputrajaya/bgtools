@@ -19,6 +19,7 @@ var playerCount = 2;
   const AUTO_OPTIMIZE_LIMIT = 10000;
   const AUTO_PROGRESS_AFTER = 1000;
   const AUTO_CHUNK_SIZE = 100;
+  const BEAM_WIDTH = 12;
   const INPUT_ACTION_IDS = new Set(['FR51', 'FR52', 'CH22', 'CH23', 'FR53', 'FR09', 'FR49', 'CH08']);
   const PLAYER_COUNTS = [2, 3, 4, 5, 6];
   const collator = new Intl.Collator('en', { sensitivity: 'base' });
@@ -360,90 +361,47 @@ var playerCount = 2;
     activeOptimization.timer = setTimeout(processChunk, 0);
   }
 
-  function findCoordinateSeed(entries) {
-    let combo = entries.map(() => undefined);
-    let currentScore = evaluateCombo(entries, combo);
+  function runBeamOptimization(entries) {
+    if (!entries.length) {
+      return;
+    }
 
-    for (let pass = 0; pass < 4; pass += 1) {
-      let improved = false;
-      for (let i = 0; i < entries.length; i += 1) {
-        let localBest = combo[i];
-        let localScore = currentScore;
-        for (const option of entries[i].options) {
-          const trial = combo.slice();
-          trial[i] = option;
-          const score = evaluateCombo(entries, trial);
-          if (score > localScore) {
-            localScore = score;
-            localBest = option;
+    let beam = [[]];
+    const totalEntries = entries.length;
+
+    for (let index = 0; index < totalEntries; index += 1) {
+      const candidates = [];
+
+      for (const prefix of beam) {
+        for (const option of entries[index].options) {
+          const partial = prefix.concat([option]);
+          const combo = new Array(totalEntries).fill(undefined);
+          for (let i = 0; i < partial.length; i += 1) {
+            combo[i] = partial[i];
           }
-        }
-        if (localBest !== combo[i]) {
-          combo[i] = localBest;
-          currentScore = localScore;
-          improved = true;
+          candidates.push({ combo, score: evaluateCombo(entries, combo) });
         }
       }
-      if (!improved) break;
+
+      candidates.sort((a, b) => b.score - a.score);
+      beam = candidates.slice(0, BEAM_WIDTH).map((candidate) => candidate.combo.slice(0, index + 1));
     }
 
-    return { combo, score: currentScore };
-  }
-
-  function allocatePrunedCounts(lengths, budget) {
-    const counts = lengths.map(() => 1);
-    let product = 1;
-    let changed = true;
-
-    while (changed) {
-      changed = false;
-      for (let i = 0; i < lengths.length; i += 1) {
-        if (counts[i] >= lengths[i]) {
-          continue;
-        }
-        const nextProduct = (product / counts[i]) * (counts[i] + 1);
-        if (nextProduct <= budget) {
-          product = nextProduct;
-          counts[i] += 1;
-          changed = true;
-        }
+    let bestCombo = null;
+    let bestScore = -Infinity;
+    for (const partial of beam) {
+      const combo = new Array(totalEntries).fill(undefined);
+      for (let i = 0; i < partial.length; i += 1) {
+        combo[i] = partial[i];
+      }
+      const score = evaluateCombo(entries, combo);
+      if (score > bestScore) {
+        bestScore = score;
+        bestCombo = combo;
       }
     }
 
-    return { counts, product };
-  }
-
-  function buildBudgetedPlan(entries) {
-    const seed = findCoordinateSeed(entries);
-    const ranked = entries.map((entry, index) => {
-      const scoredOptions = entry.options.map((option) => {
-        const trial = seed.combo.slice();
-        trial[index] = option;
-        return { option, score: evaluateCombo(entries, trial) };
-      });
-      scoredOptions.sort((a, b) => b.score - a.score);
-      return {
-        seedOption: seed.combo[index],
-        options: scoredOptions.map((item) => item.option),
-      };
-    });
-
-    const { counts, product } = allocatePrunedCounts(
-      ranked.map((entry) => entry.options.length),
-      AUTO_OPTIMIZE_LIMIT
-    );
-
-    const prunedEntries = entries.map((entry, index) => {
-      const info = ranked[index];
-      const count = counts[index];
-      const options = info.options.slice(0, count);
-      if (count > 1 && !options.includes(info.seedOption)) {
-        options[count - 1] = info.seedOption;
-      }
-      return { id: entry.id, options };
-    });
-
-    return { entries: prunedEntries, totalCombos: product };
+    applyBestCombo(entries, bestCombo);
   }
 
   function optimizeInputActions(signature) {
@@ -452,13 +410,12 @@ var playerCount = 2;
       return;
     }
 
-    const searchPlan =
-      plan.totalCombos <= AUTO_OPTIMIZE_LIMIT ? plan : buildBudgetedPlan(plan.entries);
-
-    if (searchPlan.totalCombos > AUTO_PROGRESS_AFTER) {
-      startAsyncOptimization(searchPlan, signature);
+    if (plan.totalCombos > AUTO_OPTIMIZE_LIMIT) {
+      runBeamOptimization(plan.entries);
+    } else if (plan.totalCombos > AUTO_PROGRESS_AFTER) {
+      startAsyncOptimization(plan, signature);
     } else {
-      runSyncExhaustiveOptimization(searchPlan);
+      runSyncExhaustiveOptimization(plan);
     }
   }
 
