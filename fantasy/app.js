@@ -19,7 +19,7 @@ var playerCount = 2;
   const AUTO_OPTIMIZE_LIMIT = 5000;
   const AUTO_ASYNC_THRESHOLD = 1000;
   const AUTO_CHUNK_SIZE = 100;
-  const BEAM_WIDTH = 20;
+  const BEAM_WIDTH = 30;
   const INPUT_ACTION_IDS = new Set(['FR51', 'FR52', 'CH22', 'CH23', 'FR53', 'FR09', 'FR49', 'CH08']);
   const collator = new Intl.Collator('en', { sensitivity: 'base' });
 
