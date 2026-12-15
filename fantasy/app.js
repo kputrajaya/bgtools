@@ -822,7 +822,7 @@ var playerCount = 2;
       if (cardsParam) {
         for (const rawEntry of cardsParam.split(',')) {
           if (!rawEntry) continue;
-          const cardId = normalizeCardId(rawEntry.split(':')[0]);
+          const cardId = normalizeCardId(rawEntry);
           const card = byId.get(cardId);
           if (card && !card.cursedItem) {
             hand.addCard(card);
@@ -863,14 +863,7 @@ var playerCount = 2;
     }
 
     if (handCards.length) {
-      const entries = handCards.map((card) => {
-        const args =
-          Array.isArray(card.actionData) && card.actionData.length
-            ? `:${card.actionData.join(':')}`
-            : '';
-        return `${card.id}${args}`;
-      });
-      params.push(`c=${entries.join(',')}`);
+      params.push(`c=${handCards.map((card) => card.id).join(',')}`);
     }
 
     if (itemIds.length) {

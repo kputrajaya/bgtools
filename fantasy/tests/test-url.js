@@ -73,8 +73,8 @@ function startServer() {
   assert.match(url, /[?&]p=3(&|$)/, 'players encoded as p=3');
   assert.match(
     url,
-    /[?&]c=CH06,CH11,FR49(?::[^,&]+)?,FR19,CH22(?::[^,&]+)?,FR02,FR04,FR05,FR07(&|$)/,
-    'cards and args encoded in c'
+    /[?&]c=CH06,CH11,FR49,FR19,CH22,FR02,FR04,FR05,FR07(&|$)/,
+    'cards encoded in c without action args'
   );
   assert.match(url, /[?&]i=CH39,CH24(&|$)/, 'items encoded as i');
   assert.match(url, /[?&]d=FR01,CH17(&|$)/, 'discards encoded as d');
