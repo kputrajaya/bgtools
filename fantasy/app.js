@@ -196,6 +196,9 @@ var playerCount = 2;
           continue;
         }
         for (const suit of regularSuits) {
+          if (suit === target.card.suit) {
+            continue;
+          }
           options.push([target.id, suit]);
         }
       }
