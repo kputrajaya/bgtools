@@ -270,10 +270,6 @@ var playerCount = 2;
       .filter((card) => INPUT_ACTION_IDS.has(card.id))
       .map((card) => ({ id: card.id, options: inputActionOptions(card, handCards) }));
 
-    for (const entry of entries) {
-      applyAction(entry.id, undefined);
-    }
-
     const totalCombos = entries.reduce((total, entry) => total * entry.options.length, 1);
     return { entries: entries.length ? entries : [], totalCombos: entries.length ? totalCombos : 0 };
   }
