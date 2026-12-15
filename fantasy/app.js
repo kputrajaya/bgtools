@@ -604,7 +604,7 @@ var playerCount = 2;
       return angelActionMarkup(card, selected, locked);
     }
     if (card.referencesDiscardArea) {
-      return inlineHint('Reads discards');
+      return inlineHint('Read discards');
     }
 
     return '';

@@ -241,8 +241,9 @@ p {
   border-radius: 999px;
   color: var(--muted);
   background: var(--panel-soft);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-style: italic;
+  font-weight: 650;
 }
 
 .inline-action select:focus-visible,
