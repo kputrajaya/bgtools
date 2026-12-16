@@ -976,7 +976,6 @@ var playerCount = 2;
       return;
     }
 
-    clearAllState();
     for (const number of numbers) {
       const id = resolveActiveCardId(PHYSICAL_CARD_IDS[number - 1]);
       if (!id) {

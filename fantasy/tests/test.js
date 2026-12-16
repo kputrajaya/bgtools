@@ -157,6 +157,16 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
     ['FR01', 'FR13', 'FR16']
   );
 
+  dom.window.prompt = () => '2 4';
+  document.getElementById('codes').click();
+  assert.equal(count(), '5 / 7', 'Codes adds to the current hand');
+  assert.deepEqual(
+    [...document.querySelectorAll('#categories .pill.is-selected')].map((pill) => pill.dataset.cardId).sort(),
+    ['FR01', 'FR02', 'FR04', 'FR13', 'FR16'],
+    'Codes keeps existing cards and adds new ones'
+  );
+
+  document.getElementById('reset').click();
   dom.window.prompt = () => '1 2 3 4 5 6 7 8 9';
   document.getElementById('codes').click();
   assert.equal(count(), '7 / 7', 'Codes stops at the hand limit');
