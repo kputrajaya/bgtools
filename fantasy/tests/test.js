@@ -15,6 +15,8 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   assert.equal(count(), '0 / 7');
   assert.equal(document.getElementById('player-count'), null, 'no header player selector');
   assert.equal(document.querySelector('[data-player-count]'), null, 'player count chip hidden when unneeded');
+  assert.equal(document.getElementById('expansions').nextElementSibling.id, 'codes', 'Codes button follows mode select');
+  assert.equal(document.getElementById('codes').nextElementSibling.id, 'reset', 'Reset follows Codes button');
 
   pick('FR01', 'FR13', 'FR16');
   assert.equal(score(), '126', 'Mountain + Smoke + Wildfire scores 126');
@@ -138,6 +140,29 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   assert.equal(document.getElementById('card-detail').hidden, false, 'card detail reopens after hover');
   document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: 0, clientY: 0 }));
   assert.equal(document.getElementById('card-detail').hidden, true, 'card detail closes on pointerdown');
+
+  // Codes button loads a hand from bottom card numbers separated by symbols.
+  document.getElementById('reset').click();
+  let promptMessage = '';
+  dom.window.prompt = (message) => {
+    promptMessage = message;
+    return '1, 13 / 16';
+  };
+  document.getElementById('codes').click();
+  assert.match(promptMessage, /space or symbol separated/i);
+  assert.equal(score(), '126', 'Codes loads Mountain + Smoke + Wildfire');
+  assert.equal(count(), '3 / 7', 'Codes selects three base cards');
+  assert.deepEqual(
+    [...document.querySelectorAll('#categories .pill.is-selected')].map((pill) => pill.dataset.cardId).sort(),
+    ['FR01', 'FR13', 'FR16']
+  );
+
+  dom.window.prompt = () => null;
+  document.getElementById('codes').click();
+  assert.equal(score(), '126', 'cancelling prompt keeps current state');
+  dom.window.prompt = () => 'nothing valid';
+  document.getElementById('codes').click();
+  assert.equal(score(), '126', 'invalid codes keep current state');
 
   console.log('All UI assertions passed.');
   dom.window.close();

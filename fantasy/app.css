@@ -102,6 +102,7 @@ p {
 }
 
 .score-count,
+.codes,
 .reset {
   display: inline-flex;
   align-items: center;
@@ -154,18 +155,21 @@ p {
   outline-offset: 2px;
 }
 
+.codes,
 .reset {
   border: 1px solid var(--line);
   color: var(--ink);
   transition: background 120ms ease, border-color 120ms ease, transform 120ms ease;
 }
 
+.codes:hover,
 .reset:hover {
   border-color: var(--accent);
   background: #fff;
   transform: translateY(-1px);
 }
 
+.codes:active,
 .reset:active {
   transform: translateY(0);
 }
@@ -500,6 +504,7 @@ p {
   }
 
   .score-count,
+  .codes,
   .reset {
     padding: 0 0.65rem;
   }

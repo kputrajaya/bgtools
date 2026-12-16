@@ -84,6 +84,7 @@ var playerCount = 2;
     expansions: document.getElementById('expansions'),
     score: document.getElementById('score'),
     count: document.getElementById('count'),
+    codes: document.getElementById('codes'),
     reset: document.getElementById('reset'),
     topbar: document.querySelector('.topbar'),
     toast: document.getElementById('toast'),
@@ -522,7 +523,7 @@ var playerCount = 2;
       notes.push('Too many combos to find true max.');
     }
     if (needsDiscardSelection()) {
-      notes.push('Discard area still empty');
+      notes.push('Discard area is still empty.');
     }
 
     els.toastTitle.textContent = warningOnly ? notes[0] : 'Options optimized';
@@ -896,6 +897,73 @@ var playerCount = 2;
     return 'core';
   }
 
+  function parseCardCodes(value) {
+    const matches = String(value).match(/(?:FR|CH)\s*[-_#:]?\s*\d{1,3}P?|\d{1,3}/gi) || [];
+    const ids = [];
+
+    for (const match of matches) {
+      const compact = match.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (/^\d+$/.test(compact)) {
+        ids.push(normalizeCardId(compact));
+        continue;
+      }
+
+      const parsed = compact.match(/^(FR|CH)0*(\d{1,3})(P?)$/);
+      if (!parsed) {
+        continue;
+      }
+      const number = Number(parsed[2]);
+      if (number < 1) {
+        continue;
+      }
+      ids.push(`${parsed[1]}${String(number).padStart(2, '0')}${parsed[3]}`);
+    }
+
+    return ids;
+  }
+
+  function ensureModeForCodes(ids) {
+    let needItems = false;
+    let needSuits = false;
+
+    for (const id of ids) {
+      if (!id.startsWith('CH')) {
+        continue;
+      }
+      const number = Number(id.slice(2));
+      if (number >= 24 && number <= 47) {
+        needItems = true;
+      } else if (number >= 1 && number <= 23) {
+        needSuits = true;
+      }
+    }
+
+    const current = els.expansions.value;
+    const withItems = current === 'items' || current === 'both' || needItems;
+    const withSuits = current === 'suits' || current === 'both' || needSuits;
+    const next = withItems && withSuits ? 'both' : withItems ? 'items' : withSuits ? 'suits' : current;
+
+    if (next !== current) {
+      els.expansions.value = next;
+      applyExpansionMode(next);
+    }
+  }
+
+  function loadCodes(value) {
+    const ids = parseCardCodes(value);
+    ensureModeForCodes(ids);
+    const validIds = [...new Set(ids.filter((id) => byId.has(id)))];
+    if (!validIds.length) {
+      return;
+    }
+
+    clearAllState();
+    for (const id of validIds) {
+      hand.addCard(byId.get(id));
+    }
+    render();
+  }
+
   function loadStateFromUrl() {
     const params = new URLSearchParams(window.location.search);
     const mode = params.has('m') ? expansionModeFromParam(params.get('m')) : 'core';
@@ -1245,6 +1313,14 @@ var playerCount = 2;
 
   els.expansions.addEventListener('change', () => {
     setExpansions(els.expansions.value);
+  });
+
+  els.codes.addEventListener('click', () => {
+    const input = window.prompt('Card numbers (space or symbol separated):');
+    if (input === null) {
+      return;
+    }
+    loadCodes(input);
   });
 
   els.reset.addEventListener('click', () => {

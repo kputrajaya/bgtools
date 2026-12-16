@@ -98,7 +98,7 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   assert.equal(document.getElementById('toast').hidden, false, 'discard warning toast appears');
   assert.equal(document.getElementById('toast-title').textContent, 'Options optimized');
   assert.equal(document.getElementById('toast-note').hidden, false, 'discard warning note appears');
-  assert.match(document.getElementById('toast-note').textContent, /Discard area still empty/);
+  assert.match(document.getElementById('toast-note').textContent, /Discard area is still empty\./);
 
   // Ghoul reads wizard/leader/army/beast/undead discards.
   document.getElementById('reset').click();
@@ -135,6 +135,16 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   spyPlayers.value = '2';
   spyPlayers.dispatchEvent(new Event('change', { bubbles: true }));
   assert.equal(score(), '-10', 'Spyglass scores -10 with two players');
+
+  // Codes can load cursed items and enable the needed expansion modes.
+  setExpansion('core');
+  document.getElementById('reset').click();
+  dom.window.prompt = () => 'CH-06, CH-24';
+  document.getElementById('codes').click();
+  assert.equal(document.getElementById('expansions').value, 'both', 'Codes enables needed expansions');
+  assert.ok(document.querySelector('#categories [data-card-id="CH06"].is-selected'), 'Codes selects hand card');
+  assert.ok(document.querySelector('#cursed-categories [data-card-id="CH24"].is-selected'), 'Codes selects cursed item');
+  assert.equal(document.querySelectorAll('[data-player-count]').length, 2, 'both player-count cards get chips');
 
   // Extra-card sources stack, but hand is hard-capped at 9 with Extra Suits.
   document.getElementById('reset').click();
