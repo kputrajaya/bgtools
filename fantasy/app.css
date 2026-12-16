@@ -425,9 +425,29 @@ p {
 }
 
 .card-detail-title {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
   font-size: 0.82rem;
   font-weight: 750;
   line-height: 1.2;
+}
+
+.detail-points {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.15rem;
+  padding: 0.05rem 0.36rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--suit-dark, var(--ink));
+  background: var(--panel-soft);
+  background: color-mix(in srgb, var(--suit-dark, var(--ink)) 16%, var(--panel));
+  font-size: 0.68rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
 }
 
 .card-detail-body {

@@ -939,7 +939,14 @@ var playerCount = 2;
     const selectedCard = hand.getCardById(cardId);
     const shownPoints = selectedCard ? selectedCard.points() : card.strength;
 
-    els.cardDetailTitle.textContent = `${card.name} (${shownPoints})`;
+    els.cardDetailTitle.textContent = '';
+    const nameText = document.createElement('span');
+    nameText.textContent = card.name;
+    const pointsBadge = document.createElement('span');
+    pointsBadge.className = 'detail-points';
+    pointsBadge.textContent = String(shownPoints);
+    pointsBadge.style.setProperty('--suit-dark', suitDark(card.suit));
+    els.cardDetailTitle.append(nameText, pointsBadge);
     els.cardDetailBody.textContent = '';
 
     const addLine = (text, className) => {
