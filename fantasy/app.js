@@ -1271,6 +1271,7 @@ var playerCount = 2;
   }
 
   function setExpansions(value) {
+    els.expansions.value = value;
     applyExpansionMode(value);
     clearAllState();
     render();
@@ -1383,8 +1384,7 @@ var playerCount = 2;
   });
 
   els.reset.addEventListener('click', () => {
-    clearAllState();
-    render();
+    setExpansions('core');
   });
 
   const detailContainers = [els.categories, els.cursedCategories, els.discardCategories];
