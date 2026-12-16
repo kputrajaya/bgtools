@@ -139,7 +139,7 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   // Codes respect the current mode and ignore unselectable cards entirely.
   setExpansion('core');
   document.getElementById('reset').click();
-  dom.window.prompt = () => 'CH-06, CH-24';
+  dom.window.prompt = () => '64, 91';
   document.getElementById('codes').click();
   assert.equal(document.getElementById('expansions').value, 'core', 'Codes does not switch expansion mode');
   assert.equal(document.querySelectorAll('#categories .pill.is-selected').length, 0, 'unselectable suit code ignored');
@@ -165,11 +165,39 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
 
   setExpansion('both');
   document.getElementById('reset').click();
-  dom.window.prompt = () => 'CH-06, CH-24';
+  dom.window.prompt = () => '64, 91';
   document.getElementById('codes').click();
   assert.ok(document.querySelector('#categories [data-card-id="CH06"].is-selected'), 'Codes selects available hand card');
   assert.ok(document.querySelector('#cursed-categories [data-card-id="CH24"].is-selected'), 'Codes selects available item');
   assert.equal(document.querySelectorAll('[data-player-count]').length, 2, 'both player-count cards get chips');
+
+  // Codes caps hand at 8 in Suits mode and 9 when an extra-card source is included.
+  setExpansion('suits');
+  document.getElementById('reset').click();
+  dom.window.prompt = () => '1 2 4 5 7 8 9 10 11';
+  document.getElementById('codes').click();
+  assert.equal(count(), '8 / 8', 'Codes stops at Suits hand limit');
+  assert.equal(document.querySelector('#categories [data-card-id="FR11"].is-selected'), null, 'ninth card ignored');
+
+  document.getElementById('reset').click();
+  dom.window.prompt = () => '64 1 2 4 5 7 8 9 10 11';
+  document.getElementById('codes').click();
+  assert.equal(count(), '9 / 9', 'Codes allows ninth card with extra-card source');
+  assert.equal(document.querySelector('#categories [data-card-id="FR11"].is-selected'), null, 'tenth card ignored');
+
+  // Extra hand cards are ignored after cap, but later cursed items still load.
+  setExpansion('both');
+  document.getElementById('reset').click();
+  dom.window.prompt = () => '1 2 4 5 7 8 9 10 11 12 73 88 91';
+  document.getElementById('codes').click();
+  assert.equal(count(), '8 / 8', 'only first eight regular hand cards selected');
+  assert.equal(document.querySelector('#categories [data-card-id="FR11"].is-selected'), null, 'ninth regular ignored');
+  assert.equal(document.querySelector('#categories [data-card-id="FR12"].is-selected'), null, 'tenth regular ignored');
+  assert.deepEqual(
+    [...document.querySelectorAll('#cursed-categories .pill.is-selected')].map((pill) => pill.dataset.cardId).sort(),
+    ['CH24', 'CH25', 'CH26'],
+    'cursed items after capped hand cards still load'
+  );
 
   // Replaced/disabled versions are ignored in Extra Suits mode.
   setExpansion('suits');

@@ -157,12 +157,21 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
     ['FR01', 'FR13', 'FR16']
   );
 
+  dom.window.prompt = () => '1 2 3 4 5 6 7 8 9';
+  document.getElementById('codes').click();
+  assert.equal(count(), '7 / 7', 'Codes stops at the hand limit');
+  assert.deepEqual(
+    [...document.querySelectorAll('#categories .pill.is-selected')].map((pill) => pill.dataset.cardId).sort(),
+    ['FR01', 'FR02', 'FR03', 'FR04', 'FR05', 'FR06', 'FR07'],
+    'Codes picks only the first seven cards'
+  );
+
   dom.window.prompt = () => null;
   document.getElementById('codes').click();
-  assert.equal(score(), '126', 'cancelling prompt keeps current state');
+  assert.equal(count(), '7 / 7', 'cancelling prompt keeps current state');
   dom.window.prompt = () => 'nothing valid';
   document.getElementById('codes').click();
-  assert.equal(score(), '126', 'invalid codes keep current state');
+  assert.equal(count(), '7 / 7', 'invalid codes keep current state');
 
   console.log('All UI assertions passed.');
   dom.window.close();

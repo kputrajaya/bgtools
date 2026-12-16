@@ -928,31 +928,12 @@ var playerCount = 2;
   }
 
   function parseCardCodes(value) {
-    const matches = String(value).match(/(?:FR|CH)\s*[-_#:]?\s*\d{1,3}P?|\d{1,3}/gi) || [];
-    const ids = [];
-
-    for (const match of matches) {
-      const compact = match.toUpperCase().replace(/[^A-Z0-9]/g, '');
-      if (/^\d+$/.test(compact)) {
-        const number = Number(compact);
-        if (number >= 1 && number <= PHYSICAL_CARD_IDS.length) {
-          ids.push(PHYSICAL_CARD_IDS[number - 1]);
-        }
-        continue;
-      }
-
-      const parsed = compact.match(/^(FR|CH)0*(\d{1,3})(P?)$/);
-      if (!parsed) {
-        continue;
-      }
-      const number = Number(parsed[2]);
-      if (number < 1) {
-        continue;
-      }
-      ids.push(`${parsed[1]}${String(number).padStart(2, '0')}${parsed[3]}`);
-    }
-
-    return ids;
+    return String(value)
+      .replace(/\D/g, ' ')
+      .split(' ')
+      .filter(Boolean)
+      .map(Number)
+      .filter((number) => number >= 1 && number <= PHYSICAL_CARD_IDS.length);
   }
 
   function resolveActiveCardId(id) {
@@ -964,15 +945,29 @@ var playerCount = 2;
   }
 
   function loadCodes(value) {
-    const ids = parseCardCodes(value);
-    const validIds = [...new Set(ids.map(resolveActiveCardId).filter(Boolean))];
-    if (!validIds.length) {
+    const numbers = parseCardCodes(value);
+    if (!numbers.length) {
+      return;
+    }
+
+    const hasSelectable = numbers.some((number) =>
+      resolveActiveCardId(PHYSICAL_CARD_IDS[number - 1])
+    );
+    if (!hasSelectable) {
       return;
     }
 
     clearAllState();
-    for (const id of validIds) {
-      hand.addCard(byId.get(id));
+    for (const number of numbers) {
+      const id = resolveActiveCardId(PHYSICAL_CARD_IDS[number - 1]);
+      if (!id) {
+        continue;
+      }
+      const card = byId.get(id);
+      if (!card.cursedItem && hand.size() >= hand.limit()) {
+        continue;
+      }
+      hand.addCard(card);
     }
     render();
   }
