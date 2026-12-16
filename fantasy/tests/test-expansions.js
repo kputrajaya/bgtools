@@ -185,6 +185,13 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   assert.equal(count(), '9 / 9', 'Codes allows ninth card with extra-card source');
   assert.equal(document.querySelector('#categories [data-card-id="FR11"].is-selected'), null, 'tenth card ignored');
 
+  document.getElementById('reset').click();
+  dom.window.prompt = () => '1 2 4 5 7 8 9 10 64 11';
+  document.getElementById('codes').click();
+  assert.equal(count(), '9 / 9', 'late extra-card source is still selectable');
+  assert.ok(document.querySelector('#categories [data-card-id="CH06"].is-selected'), 'late Genie treated as enabled chip');
+  assert.equal(document.querySelector('#categories [data-card-id="FR11"].is-selected'), null, 'card after raised cap ignored');
+
   // Extra hand cards are ignored after cap, but later cursed items still load.
   setExpansion('both');
   document.getElementById('reset').click();

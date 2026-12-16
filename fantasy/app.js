@@ -964,10 +964,9 @@ var playerCount = 2;
         continue;
       }
       const card = byId.get(id);
-      if (!card.cursedItem && hand.size() >= hand.limit()) {
-        continue;
+      if (card) {
+        hand.addCard(card);
       }
-      hand.addCard(card);
     }
     render();
   }
