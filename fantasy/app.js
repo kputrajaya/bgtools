@@ -85,6 +85,7 @@ var playerCount = 2;
     score: document.getElementById('score'),
     count: document.getElementById('count'),
     reset: document.getElementById('reset'),
+    topbar: document.querySelector('.topbar'),
     toast: document.getElementById('toast'),
     toastTitle: document.getElementById('toast-title'),
     toastNote: document.getElementById('toast-note'),
@@ -259,6 +260,13 @@ var playerCount = 2;
   function setScoreDisplay(score) {
     els.score.textContent = String(score);
     els.score.classList.toggle('is-negative', score < 0);
+  }
+
+  function syncTopbarHeight() {
+    if (els.topbar) {
+      const height = els.topbar.getBoundingClientRect().height;
+      document.documentElement.style.setProperty('--topbar-height', `${height}px`);
+    }
   }
 
   function hideToast(animate = false) {
@@ -1321,8 +1329,16 @@ var playerCount = 2;
     true
   );
 
-  window.addEventListener('resize', hideCardDetail);
+  window.addEventListener('resize', () => {
+    hideCardDetail();
+    syncTopbarHeight();
+  });
 
+  if (els.topbar && 'ResizeObserver' in window) {
+    new ResizeObserver(syncTopbarHeight).observe(els.topbar);
+  }
+
+  syncTopbarHeight();
   loadStateFromUrl();
   render();
 })();

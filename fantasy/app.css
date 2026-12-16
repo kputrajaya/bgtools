@@ -469,7 +469,7 @@ p {
 
 .toast {
   position: fixed;
-  top: 1rem;
+  top: calc(var(--topbar-height, 3.5rem) + 8px);
   left: 50%;
   z-index: 200;
   max-width: min(28rem, calc(100vw - 1.5rem));
