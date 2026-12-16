@@ -623,7 +623,7 @@ var playerCount = 2;
     const selectedClass = isSelected ? ' is-selected' : '';
     const pointsText =
       points !== undefined && Number.isFinite(points)
-        ? ` · <span class="pill-points">${points}</span>`
+        ? `<span class="pill-points">${points}</span>`
         : '';
 
     return `
@@ -943,7 +943,7 @@ var playerCount = 2;
     els.cardDetailTitle.textContent = card.name;
     els.cardDetailMeta.textContent = '';
     const suitText = document.createElement('span');
-    suitText.textContent = `${suitLabel(card.suit)} · `;
+    suitText.textContent = suitLabel(card.suit);
     const pointsBadge = document.createElement('span');
     pointsBadge.className = 'detail-points';
     pointsBadge.textContent = String(shownPoints);

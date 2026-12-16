@@ -330,7 +330,7 @@ p {
   align-items: center;
   justify-content: center;
   min-width: 1.15rem;
-  margin-left: 0.05rem;
+  margin-left: 0.3rem;
   padding: 0.02rem 0.32rem;
   border-radius: 999px;
   background: rgb(255 255 255 / 20%);
@@ -433,6 +433,7 @@ p {
 .card-detail-meta {
   display: flex;
   align-items: center;
+  gap: 0.3rem;
   margin-top: 0.15rem;
   color: var(--muted);
   font-size: 0.68rem;
