@@ -266,7 +266,7 @@ p {
 .category-label {
   display: inline-flex;
   align-items: center;
-  gap: 0.32rem;
+  gap: 0.55rem;
   margin-right: 0.2rem;
   color: var(--suit-dark, var(--ink));
   font-size: 0.68rem;
