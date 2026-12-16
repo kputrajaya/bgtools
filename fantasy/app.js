@@ -963,36 +963,8 @@ var playerCount = 2;
     return replacement && byId.has(replacement) ? replacement : null;
   }
 
-  function ensureModeForCodes(ids) {
-    let needItems = false;
-    let needSuits = false;
-
-    for (const id of ids) {
-      if (!id.startsWith('CH')) {
-        continue;
-      }
-      const number = Number(id.slice(2));
-      if (number >= 24 && number <= 47) {
-        needItems = true;
-      } else if (number >= 1 && number <= 23) {
-        needSuits = true;
-      }
-    }
-
-    const current = els.expansions.value;
-    const withItems = current === 'items' || current === 'both' || needItems;
-    const withSuits = current === 'suits' || current === 'both' || needSuits;
-    const next = withItems && withSuits ? 'both' : withItems ? 'items' : withSuits ? 'suits' : current;
-
-    if (next !== current) {
-      els.expansions.value = next;
-      applyExpansionMode(next);
-    }
-  }
-
   function loadCodes(value) {
     const ids = parseCardCodes(value);
-    ensureModeForCodes(ids);
     const validIds = [...new Set(ids.map(resolveActiveCardId).filter(Boolean))];
     if (!validIds.length) {
       return;

@@ -108,10 +108,30 @@ function startServer() {
   assert.equal(minimal.window.document.getElementById('score').textContent, '126');
   assert.equal(minimal.window.document.getElementById('expansions').value, 'core');
 
+  // Codes ignores unselectable cards and keeps them out of the URL.
+  const codesDom = await loadAppFromUrl(base);
+  const codesDoc = codesDom.window.document;
+  const codesMode = codesDoc.getElementById('expansions');
+  codesDom.window.prompt = () => '6, 64, 91';
+  codesDoc.getElementById('codes').click();
+  assert.equal(codesDom.window.location.search, '?c=FR06', 'unselectable codes stay out of URL');
+
+  codesMode.value = 'suits';
+  dispatch(codesDom, codesMode, 'change');
+  codesDoc.getElementById('reset').click();
+  codesDom.window.prompt = () => '3, 6, 57, 91';
+  codesDoc.getElementById('codes').click();
+  const codesParams = new URLSearchParams(codesDom.window.location.search);
+  assert.equal(codesParams.get('m'), 's', 'mode remains unchanged');
+  assert.deepEqual(codesParams.get('c').split(',').sort(), ['CH16', 'CH17'], 'only selectable codes in URL');
+  assert.equal(codesParams.get('i'), null, 'ignored item code stays out of URL');
+  assert.equal(codesDom.window.location.search.includes('FR03'), false, 'replaced Land Bell Tower stays out of URL');
+
   console.log('URL state round-trip test passed:', url);
   dom.window.close();
   dom2.window.close();
   minimal.window.close();
+  codesDom.window.close();
   server.close();
 })().catch((error) => {
   console.error(error);

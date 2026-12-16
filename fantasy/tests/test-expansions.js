@@ -136,18 +136,24 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   spyPlayers.dispatchEvent(new Event('change', { bubbles: true }));
   assert.equal(score(), '-10', 'Spyglass scores -10 with two players');
 
-  // Codes can load cursed items and enable the needed expansion modes.
+  // Codes respect the current mode and ignore unselectable cards entirely.
   setExpansion('core');
   document.getElementById('reset').click();
   dom.window.prompt = () => 'CH-06, CH-24';
   document.getElementById('codes').click();
-  assert.equal(document.getElementById('expansions').value, 'both', 'Codes enables needed expansions');
-  assert.ok(document.querySelector('#categories [data-card-id="CH06"].is-selected'), 'Codes selects hand card');
-  assert.ok(document.querySelector('#cursed-categories [data-card-id="CH24"].is-selected'), 'Codes selects cursed item');
-  assert.equal(document.querySelectorAll('[data-player-count]').length, 2, 'both player-count cards get chips');
+  assert.equal(document.getElementById('expansions').value, 'core', 'Codes does not switch expansion mode');
+  assert.equal(document.querySelectorAll('#categories .pill.is-selected').length, 0, 'unselectable suit code ignored');
+  assert.equal(document.querySelectorAll('#cursed-categories .pill.is-selected').length, 0, 'unselectable item code ignored');
+
+  dom.window.prompt = () => '6, 64, 91';
+  document.getElementById('codes').click();
+  assert.deepEqual(
+    [...document.querySelectorAll('#categories .pill.is-selected')].map((pill) => pill.dataset.cardId),
+    ['FR06'],
+    'only selectable base code is loaded in core mode'
+  );
 
   // Physical 1-95 order: 31 Jester, 42 Phoenix, 57 Building Bell Tower, 91 Spyglass.
-  setExpansion('core');
   document.getElementById('reset').click();
   dom.window.prompt = () => '31 42';
   document.getElementById('codes').click();
@@ -156,17 +162,40 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
     ['FR54', 'FR55'],
     'physical 31 and 42 map to Jester and Phoenix'
   );
-  dom.window.prompt = () => '6, 64, 91';
+
+  setExpansion('both');
+  document.getElementById('reset').click();
+  dom.window.prompt = () => 'CH-06, CH-24';
   document.getElementById('codes').click();
-  assert.equal(document.getElementById('expansions').value, 'both', 'physical codes enable both modes');
+  assert.ok(document.querySelector('#categories [data-card-id="CH06"].is-selected'), 'Codes selects available hand card');
+  assert.ok(document.querySelector('#cursed-categories [data-card-id="CH24"].is-selected'), 'Codes selects available item');
+  assert.equal(document.querySelectorAll('[data-player-count]').length, 2, 'both player-count cards get chips');
+
+  // Replaced/disabled versions are ignored in Extra Suits mode.
+  setExpansion('suits');
+  document.getElementById('reset').click();
+  dom.window.prompt = () => '3, 6, 57, 91';
+  document.getElementById('codes').click();
   assert.deepEqual(
     [...document.querySelectorAll('#categories .pill.is-selected')].map((pill) => pill.dataset.cardId).sort(),
-    ['CH06', 'CH17'],
-    'physical 6 uses active Fountain replacement and 64 maps to Genie'
+    ['CH16', 'CH17'],
+    'Land Bell Tower and item code ignored; Building Bell Tower and Fountain replacement selected'
   );
-  assert.ok(document.querySelector('#cursed-categories [data-card-id="CH24"].is-selected'), 'physical 91 maps to Spyglass');
+
+  setExpansion('items');
+  document.getElementById('reset').click();
+  dom.window.prompt = () => '64 91';
+  document.getElementById('codes').click();
+  assert.equal(document.querySelectorAll('#categories .pill.is-selected').length, 0, 'suit-only code ignored in items mode');
+  assert.deepEqual(
+    [...document.querySelectorAll('#cursed-categories .pill.is-selected')].map((pill) => pill.dataset.cardId),
+    ['CH24'],
+    'available item code selected in items mode'
+  );
 
   // Extra-card sources stack, but hand is hard-capped at 9 with Extra Suits.
+  setExpansion('both');
+  document.getElementById('reset').click();
   document.getElementById('reset').click();
   ['CH20', 'CH06', 'CH09'].forEach(clickMain);
   assert.equal(count(), '3 / 9', 'extra-card sources stack up to hard cap 9');
