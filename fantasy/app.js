@@ -289,10 +289,14 @@ var playerCount = 2;
           .filter(
             (candidate) =>
               candidate.id !== card.id &&
+              candidate.id !== BOOK_OF_CHANGES &&
               (hasBook ||
                 candidate.suit === 'flood' ||
                 candidate.suit === 'flame' ||
-                candidate.id === 'FR55')
+                candidate.id === 'FR55' ||
+                candidate.id === 'FR52' ||
+                candidate.id === 'CH23' ||
+                candidate.id === 'FR53')
           )
           .map((candidate) => [candidate.id]),
       ];
@@ -670,13 +674,50 @@ var playerCount = 2;
     return targetActionMarkup(card, choices, 'Copy', 'data-doppel-card', 'Choose card…', locked);
   }
 
+  function effectiveCardSuit(candidate, selected) {
+    let suit = candidate.card ? candidate.card.suit : candidate.suit;
+
+    if (['FR51', 'FR52', 'CH22', 'CH23'].includes(candidate.id)) {
+      const action = candidate.actionData;
+      if (Array.isArray(action) && action[0]) {
+        const target = byId.get(action[0]);
+        if (target) {
+          suit = target.suit;
+        }
+      }
+    } else if (candidate.id === 'FR53') {
+      const action = candidate.actionData;
+      if (Array.isArray(action) && action[0]) {
+        const target = selected.find((other) => other.id === action[0]);
+        if (target) {
+          suit = target.card ? target.card.suit : target.suit;
+        }
+      }
+    }
+
+    const book = selected.find((other) => other.id === BOOK_OF_CHANGES);
+    if (
+      book &&
+      Array.isArray(book.actionData) &&
+      book.actionData.length >= 2 &&
+      book.actionData[0] === candidate.id &&
+      book.actionData[1]
+    ) {
+      suit = book.actionData[1];
+    }
+
+    return suit;
+  }
+
   function islandActionMarkup(card, selected, locked) {
     const ids = new Set(
       selected
         .filter(
           (candidate) =>
             candidate.id !== card.id &&
-            (candidate.suit === 'flood' || candidate.suit === 'flame' || candidate.id === 'FR55')
+            (candidate.id === 'FR55' ||
+              effectiveCardSuit(candidate, selected) === 'flood' ||
+              effectiveCardSuit(candidate, selected) === 'flame')
         )
         .map((candidate) => candidate.id)
     );
@@ -692,6 +733,8 @@ var playerCount = 2;
         .map((candidate) => candidate.id)
     );
     const choices = choicesFromIds(ids);
+    const target = state.cardId ? selected.find((candidate) => candidate.id === state.cardId) : null;
+    const excludedSuit = target ? (target.card ? target.card.suit : target.suit) : null;
 
     const targetSelect = `<select id="book-card-select" data-book-card${locked ? ' disabled' : ''}>
       <option value="">Card…</option>
@@ -701,6 +744,7 @@ var playerCount = 2;
     const suitSelect = `<select id="book-suit-select" data-book-suit${locked ? ' disabled' : ''}>
       <option value="">Suit…</option>
       ${regularSuits
+        .filter((suit) => suit !== excludedSuit)
         .map(
           (suit) =>
             `<option value="${suit}"${suit === state.suit ? ' selected' : ''}>${escapeHtml(suitLabel(suit))}</option>`
@@ -724,7 +768,7 @@ var playerCount = 2;
     return targetActionMarkup(card, choices, 'Protect', 'data-angel-card', 'Choose card…', locked);
   }
 
-  function playerCountActionMarkup() {
+  function playerCountActionMarkup(card) {
     const current = Number(window.playerCount);
     const options = [2, 3, 4, 5, 6]
       .map((count) => `<option value="${count}"${count === current ? ' selected' : ''}>${count}</option>`)
@@ -732,7 +776,7 @@ var playerCount = 2;
 
     return inlineAction(
       'Players',
-      `<select data-player-count aria-label="Player count">
+      `<select data-player-count data-player-count-card="${card.id}" aria-label="Player count">
         ${options}
       </select>`
     );
@@ -755,7 +799,7 @@ var playerCount = 2;
       return angelActionMarkup(card, selected, locked);
     }
     if (card.referencesPlayerCount) {
-      return playerCountActionMarkup();
+      return playerCountActionMarkup(card);
     }
     return '';
   }
@@ -926,6 +970,12 @@ var playerCount = 2;
     if (bookDraft.suit && !regularSuits.includes(bookDraft.suit)) {
       bookDraft.suit = '';
     }
+    if (bookDraft.cardId && bookDraft.suit) {
+      const target = selected.find((card) => card.id === bookDraft.cardId);
+      if (target && target.card && bookDraft.suit === target.card.suit) {
+        bookDraft.suit = '';
+      }
+    }
   }
 
   function trimOverfullHand() {
@@ -1063,6 +1113,18 @@ var playerCount = 2;
     clearAllState();
 
     if (params.has('c') || params.has('i')) {
+      // Load items first: Portal raises the hand limit for regular cards in c.
+      const itemsParam = params.get('i') || '';
+      if (itemsParam) {
+        for (const rawId of itemsParam.split(',')) {
+          const cardId = cardIdFromNumberToken(rawId);
+          const card = cardId ? byId.get(cardId) : null;
+          if (card && card.cursedItem) {
+            hand.addCard(card);
+          }
+        }
+      }
+
       const cardsParam = params.get('c') || '';
       if (cardsParam) {
         for (const rawEntry of cardsParam.split(',')) {
@@ -1070,17 +1132,6 @@ var playerCount = 2;
           const cardId = cardIdFromNumberToken(rawEntry);
           const card = cardId ? byId.get(cardId) : null;
           if (card && !card.cursedItem) {
-            hand.addCard(card);
-          }
-        }
-      }
-
-      const itemsParam = params.get('i') || '';
-      if (itemsParam) {
-        for (const rawId of itemsParam.split(',')) {
-          const cardId = cardIdFromNumberToken(rawId);
-          const card = cardId ? byId.get(cardId) : null;
-          if (card && card.cursedItem) {
             hand.addCard(card);
           }
         }
@@ -1140,6 +1191,51 @@ var playerCount = 2;
 
   let selectMeasureEl = null;
 
+  function captureFocusState() {
+    const active = document.activeElement;
+    if (!active || !active.closest) {
+      return null;
+    }
+    const container = active.closest('#categories, #cursed-categories, #discard-categories');
+    if (!container) {
+      return null;
+    }
+
+    let selector = null;
+    if (active.classList.contains('pill') && active.dataset.cardId) {
+      selector = `[data-card-id="${active.dataset.cardId}"]`;
+    } else if (active.tagName === 'SELECT') {
+      for (const key of ['copyCard', 'doppelCard', 'islandCard', 'angelCard', 'bookCard', 'bookSuit', 'playerCountCard']) {
+        if (key in active.dataset) {
+          const attr = key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+          const value = active.dataset[key];
+          selector = value ? `select[data-${attr}="${value}"]` : `select[data-${attr}]`;
+          break;
+        }
+      }
+    }
+
+    if (!selector) {
+      return null;
+    }
+    return { containerId: container.id, selector };
+  }
+
+  function restoreFocusState(state) {
+    if (!state) {
+      return;
+    }
+    const container = document.getElementById(state.containerId);
+    const target = container && container.querySelector(state.selector);
+    if (target && !target.disabled) {
+      try {
+        target.focus({ preventScroll: true });
+      } catch (error) {
+        target.focus();
+      }
+    }
+  }
+
   function fitInlineSelects() {
     const selects = document.querySelectorAll('.inline-action select');
     if (!selects.length) {
@@ -1154,6 +1250,7 @@ var playerCount = 2;
       document.body.appendChild(selectMeasureEl);
     }
 
+    const widths = [];
     for (const select of selects) {
       const option = select.selectedOptions && select.selectedOptions[0];
       if (!option) continue;
@@ -1172,7 +1269,11 @@ var playerCount = 2;
       const paddingRight = parseFloat(style.paddingRight) || 0;
       const borderLeft = parseFloat(style.borderLeftWidth) || 0;
       const borderRight = parseFloat(style.borderRightWidth) || 0;
-      select.style.width = `${Math.ceil(textWidth + paddingLeft + paddingRight + borderLeft + borderRight)}px`;
+      widths.push([select, Math.ceil(textWidth + paddingLeft + paddingRight + borderLeft + borderRight)]);
+    }
+
+    for (const [select, width] of widths) {
+      select.style.width = `${width}px`;
     }
   }
 
@@ -1240,6 +1341,7 @@ var playerCount = 2;
 
   function render() {
     trimOverfullHand();
+    const focusState = captureFocusState();
     const isFull = hand.size() >= hand.limit();
 
     let toastMode = null;
@@ -1267,6 +1369,7 @@ var playerCount = 2;
     renderCursedItems(selected, handCards, inputsLocked);
     renderDiscard();
     fitInlineSelects();
+    restoreFocusState(focusState);
     document.body.classList.toggle('is-optimizing', optimizing);
     updateUrl();
     if (toastMode) {
@@ -1401,6 +1504,11 @@ var playerCount = 2;
         next.cardId = select.value;
       } else {
         next.suit = select.value;
+      }
+
+      const target = next.cardId ? hand.getCardById(next.cardId) : null;
+      if (target && next.suit === target.card.suit) {
+        next.suit = '';
       }
 
       bookDraft = next;

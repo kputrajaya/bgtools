@@ -48,8 +48,14 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   assert.ok(players, 'Genie shows an inline player-count chip');
   assert.equal(players.disabled, false, 'player-count chip usable before full hand');
   assert.deepEqual([...players.options].map((option) => option.textContent), ['2', '3', '4', '5', '6']);
+  players.focus();
   players.value = '4';
   players.dispatchEvent(new Event('change', { bubbles: true }));
+  assert.equal(
+    document.activeElement,
+    document.querySelector('[data-player-count]'),
+    'player-count select keeps focus after rerender'
+  );
   assert.equal(score(), '-20', 'Genie scores -20 with four players');
 
   // Angel protects a card from blanking.

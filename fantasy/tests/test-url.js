@@ -135,6 +135,15 @@ function startServer() {
   assert.equal(codesParams.get('i'), null, 'no items encoded in Suits mode');
   assert.equal(codesParams.get('c').split(',').includes('3'), false, 'replaced Land Bell Tower stays out of URL');
 
+  // Portal item loads before regular cards so 9-card Portal hand restores intact.
+  const portalUrl = `${base}?m=a&c=1,2,4,5,7,8,9,10,11&i=85`;
+  const portalDom = await loadAppFromUrl(portalUrl);
+  const portalDoc = portalDom.window.document;
+  assert.equal(portalDoc.getElementById('count').textContent, '9 / 9', 'Portal limit applied before c load');
+  assert.equal(portalDoc.querySelectorAll('#categories .pill.is-selected').length, 9, 'all nine regular cards restored');
+  assert.ok(portalDoc.querySelector('#cursed-categories [data-card-id="CH46"].is-selected'), 'Portal restored');
+  assert.equal(portalDom.window.location.search, '?m=a&c=1,2,4,5,7,8,9,10,11&i=85', 'Portal URL round-trips');
+
   // Discard param ignored without Suits mode, so it cannot leak into hidden state.
   const noSuitsDom = await loadAppFromUrl(`${base}?m=i&d=1`);
   const noSuitsDoc = noSuitsDom.window.document;
@@ -153,6 +162,7 @@ function startServer() {
   suitsSix.window.close();
   codesDom.window.close();
   noSuitsDom.window.close();
+  portalDom.window.close();
   server.close();
 })().catch((error) => {
   console.error(error);

@@ -85,9 +85,17 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   bookCard = document.querySelector('[data-book-card]');
   assert.equal(bookCard.disabled, false, 'Book inputs enabled at full hand');
   assert.notEqual(bookCard.value, '', 'Book auto-selected a target');
+  bookCard.focus();
   bookCard.value = 'FR19';
   bookCard.dispatchEvent(new Event('change', { bubbles: true }));
+  assert.equal(document.activeElement, document.querySelector('[data-book-card]'), 'Book target keeps focus after rerender');
   const bookSuit = document.querySelector('[data-book-suit]');
+  assert.equal(
+    [...bookSuit.options].some((option) => option.value === 'flame'),
+    false,
+    'Book suit options exclude target printed suit'
+  );
+  assert.notEqual(bookSuit.value, 'flame', 'suit cannot equal target printed suit');
   bookSuit.value = 'flood';
   bookSuit.dispatchEvent(new Event('change', { bubbles: true }));
   assert.equal(score(), '105', 'Book of Changes turning Lightning into a Flood scores 105 with fillers');
@@ -189,6 +197,15 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   dom.window.prompt = () => 'nothing valid';
   document.getElementById('codes').click();
   assert.equal(count(), '7 / 7', 'invalid codes keep current state');
+
+  // Island target list is limited to currently effective Flood/Flame/Phoenix cards.
+  document.getElementById('reset').click();
+  pick('FR09', 'FR49', 'FR01', 'FR19');
+  const islandOptionsSelect = document.querySelector('[data-island-card="FR09"]');
+  const islandValues = [...islandOptionsSelect.options].map((option) => option.value);
+  assert.equal(islandValues.includes('FR19'), true, 'Lightning is valid Island target');
+  assert.equal(islandValues.includes('FR49'), false, 'Book is not offered as Island target');
+  assert.equal(islandValues.includes('FR01'), false, 'unmodified Mountain is not offered as Island target');
 
   console.log('All UI assertions passed.');
   dom.window.close();
