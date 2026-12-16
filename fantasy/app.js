@@ -219,6 +219,25 @@ var playerCount = 2;
     );
   }
 
+  function migrateHandToActiveDeck() {
+    const nextCards = {};
+
+    for (const card of hand.cards()) {
+      if (byId.has(card.id)) {
+        nextCards[card.id] = card;
+        continue;
+      }
+
+      const replacementId = ACTIVE_REPLACEMENTS[card.id];
+      const active = replacementId ? byId.get(replacementId) : null;
+      if (active) {
+        nextCards[active.id] = new CardInHand(active, card.actionData);
+      }
+    }
+
+    hand.cardsInHand = nextCards;
+  }
+
   function getBookState(card) {
     if (Array.isArray(card.actionData) && card.actionData.length === 2) {
       return { cardId: card.actionData[0], suit: card.actionData[1] };
@@ -756,6 +775,8 @@ var playerCount = 2;
       points !== undefined && Number.isFinite(points)
         ? `<span class="pill-points">${points}</span>`
         : '';
+    const pointsLabel =
+      points !== undefined && Number.isFinite(points) ? `, ${points} points` : '';
 
     return `
       <button
@@ -765,7 +786,8 @@ var playerCount = 2;
         style="--suit-dark:${suitDark(card.suit)}"
         aria-pressed="${pressed}"
         aria-disabled="${canAdd ? 'false' : 'true'}"
-        aria-label="${escapeHtml(actionLabel)} ${escapeHtml(card.name)}"
+        aria-label="${escapeHtml(actionLabel)} ${escapeHtml(card.name)}${escapeHtml(pointsLabel)}"
+        ${canAdd ? '' : 'tabindex="-1"'}
       >
         <span class="pill-name">${escapeHtml(card.name)}${pointsText}</span>
       </button>
@@ -906,6 +928,20 @@ var playerCount = 2;
     }
   }
 
+  function trimOverfullHand() {
+    while (hand.size() > hand.limit()) {
+      const cards = hand.cards();
+      const last = cards[cards.length - 1];
+      if (!last) {
+        break;
+      }
+      hand.deleteCardById(last.id);
+      if (last.id === BOOK_OF_CHANGES) {
+        resetBookDraft();
+      }
+    }
+  }
+
   function loadDiscardFromString(value) {
     for (const rawId of value.split(',')) {
       if (discard.size() >= MAX_DISCARD_SIZE) {
@@ -983,6 +1019,7 @@ var playerCount = 2;
     if (next !== current) {
       els.expansions.value = next;
       applyExpansionMode(next);
+      migrateHandToActiveDeck();
     }
   }
 
@@ -1005,10 +1042,7 @@ var playerCount = 2;
       if (!id) {
         continue;
       }
-      const card = byId.get(id);
-      if (card) {
-        hand.addCard(card);
-      }
+      toggleCardSelection(id);
     }
     render();
   }
@@ -1054,7 +1088,7 @@ var playerCount = 2;
     }
 
     const discardParam = params.get('d') || '';
-    if (discardParam) {
+    if (discardParam && (mode === 'suits' || mode === 'both')) {
       loadDiscardFromString(discardParam);
     }
   }
@@ -1088,7 +1122,7 @@ var playerCount = 2;
       }
     }
 
-    if (discardIds.length) {
+    if ((mode === 'suits' || mode === 'both') && discardIds.length) {
       const codes = discardIds.map((id) => cardNumberForId(id)).filter(Boolean);
       if (codes.length) {
         params.push(`d=${codes.join(',')}`);
@@ -1205,6 +1239,7 @@ var playerCount = 2;
   }
 
   function render() {
+    trimOverfullHand();
     const isFull = hand.size() >= hand.limit();
 
     let toastMode = null;
@@ -1249,7 +1284,7 @@ var playerCount = 2;
     resetBookDraft();
   }
 
-  function addOrRemoveCard(cardId) {
+  function toggleCardSelection(cardId) {
     const existing = hand.getCardById(cardId);
 
     if (existing) {
@@ -1266,6 +1301,11 @@ var playerCount = 2;
       }
     }
 
+    trimOverfullHand();
+  }
+
+  function addOrRemoveCard(cardId) {
+    toggleCardSelection(cardId);
     render();
   }
 
@@ -1383,7 +1423,8 @@ var playerCount = 2;
   });
 
   els.reset.addEventListener('click', () => {
-    setExpansions('core');
+    clearAllState();
+    render();
   });
 
   const detailContainers = [els.categories, els.cursedCategories, els.discardCategories];

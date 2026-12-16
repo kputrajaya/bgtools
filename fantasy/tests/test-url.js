@@ -128,11 +128,22 @@ function startServer() {
   assert.equal(codesParams.get('i'), null, 'no items encoded in Suits mode');
   assert.equal(codesParams.get('c').split(',').includes('3'), false, 'replaced Land Bell Tower stays out of URL');
 
+  // Discard param ignored without Suits mode, so it cannot leak into hidden state.
+  const noSuitsDom = await loadAppFromUrl(`${base}?m=i&d=1`);
+  const noSuitsDoc = noSuitsDom.window.document;
+  assert.equal(noSuitsDom.window.location.search, '?m=i', 'discard param dropped in Items mode');
+  noSuitsDom.window.prompt = () => '67';
+  noSuitsDoc.getElementById('codes').click();
+  assert.equal(noSuitsDoc.getElementById('expansions').value, 'both', 'Dark Queen upgrades to All');
+  assert.equal(noSuitsDoc.querySelectorAll('#discard-categories .pill.is-discarded').length, 0, 'no hidden discard loaded');
+  assert.equal(noSuitsDom.window.location.search, '?m=a&c=67', 'URL has no hidden discard param');
+
   console.log('URL state round-trip test passed:', url);
   dom.window.close();
   dom2.window.close();
   minimal.window.close();
   codesDom.window.close();
+  noSuitsDom.window.close();
   server.close();
 })().catch((error) => {
   console.error(error);

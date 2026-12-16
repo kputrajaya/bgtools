@@ -16,12 +16,7 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   const clickCursed = (id) => document.querySelector(`#cursed-categories [data-card-id="${id}"]`).click();
   const clickDiscard = (id) => document.querySelector(`#discard-categories [data-card-id="${id}"]`).click();
   const resetKeepingMode = () => {
-    const mode = document.getElementById('expansions').value;
     document.getElementById('reset').click();
-    if (mode !== 'core') {
-      document.getElementById('expansions').value = mode;
-      document.getElementById('expansions').dispatchEvent(new Event('change', { bubbles: true }));
-    }
   };
 
   assert.equal(document.querySelectorAll('#categories .pill').length, 55, 'core set has 55 cards');
@@ -161,6 +156,44 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   assert.equal(document.getElementById('expansions').value, 'both', 'mixed input switches to All');
   assert.ok(document.querySelector('#cursed-categories [data-card-id="CH47"].is-selected'), 'Wishing Ring selected');
   assert.equal(count(), '7 / 8', 'seven regular cards selected alongside item');
+
+  // Type mode upgrade migrates same physical card to the active replacement version.
+  setExpansion('core');
+  resetKeepingMode();
+  clickMain('FR06');
+  dom.window.prompt = () => '58';
+  document.getElementById('codes').click();
+  assert.equal(document.getElementById('expansions').value, 'suits', 'Type upgrades to Suits');
+  assert.deepEqual(
+    [...document.querySelectorAll('#categories .pill.is-selected')].map((pill) => pill.dataset.cardId).sort(),
+    ['CH02', 'CH17'],
+    'selected Fountain of Life migrates to active Suits version'
+  );
+
+  // Type adding a discarded card moves it out of discard like a chip click.
+  setExpansion('both');
+  resetKeepingMode();
+  clickMain('CH11');
+  clickDiscard('FR01');
+  dom.window.prompt = () => '1';
+  document.getElementById('codes').click();
+  assert.ok(document.querySelector('#categories [data-card-id="FR01"].is-selected'), 'discarded card added to hand');
+  assert.equal(document.querySelectorAll('#discard-categories .pill.is-discarded').length, 0, 'discarded copy removed');
+  assert.equal(document.getElementById('discard-count').textContent, '0', 'discard count cleared');
+
+  // Removing Portal trims the last-added regular card to restore the hand limit.
+  resetKeepingMode();
+  ['FR01', 'FR02', 'FR04', 'FR05', 'FR07', 'FR09', 'FR10', 'FR11'].forEach(clickMain);
+  clickCursed('CH46');
+  clickMain('FR12');
+  assert.equal(count(), '9 / 9', 'Portal allows ninth hand card');
+  clickCursed('CH46');
+  assert.equal(count(), '8 / 8', 'hand trims back to Suits limit after Portal removal');
+  assert.equal(
+    document.querySelector('#categories [data-card-id="FR12"]').classList.contains('is-selected'),
+    false,
+    'last-added regular card removed'
+  );
 
   // Physical 1-95 order: 31 Jester, 42 Phoenix, 57 Building Bell Tower, 91 Spyglass.
   setExpansion('core');
@@ -307,16 +340,26 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   assert.equal(count(), '0 / 7', 'hand limit returns to seven');
   assert.equal(score(), '0');
 
-  // Reset returns to Base mode.
+  // Reset clears selected cards/items/discard while preserving mode and player count.
   setExpansion('both');
-  clickMain('FR01');
+  clickMain('CH06');
+  const resetPlayers = document.querySelector('[data-player-count]');
+  resetPlayers.value = '4';
+  resetPlayers.dispatchEvent(new Event('change', { bubbles: true }));
+  clickMain('CH11');
+  clickDiscard('FR01');
   clickCursed('CH24');
   document.getElementById('reset').click();
-  assert.equal(document.getElementById('expansions').value, 'core', 'Reset switches mode to Base');
-  assert.equal(document.querySelectorAll('#categories .pill').length, 55, 'Reset restores base catalog');
-  assert.equal(document.getElementById('cursed-panel').hidden, true, 'Reset hides cursed items panel');
-  assert.equal(document.getElementById('discard-panel').hidden, true, 'Reset hides discard panel');
-  assert.equal(count(), '0 / 7', 'Reset clears hand and returns base limit');
+  assert.equal(document.getElementById('expansions').value, 'both', 'Reset preserves mode');
+  assert.equal(dom.window.playerCount, 4, 'Reset preserves player count');
+  assert.equal(document.querySelectorAll('#categories .pill').length, 70, 'Reset keeps Both catalog');
+  assert.equal(document.getElementById('cursed-panel').hidden, false, 'Reset keeps items panel in Both');
+  assert.equal(document.getElementById('discard-panel').hidden, true, 'Reset hides discard panel without reader');
+  assert.equal(document.querySelectorAll('#categories .pill.is-selected').length, 0, 'Reset clears hand');
+  assert.equal(document.querySelectorAll('#cursed-categories .pill.is-selected').length, 0, 'Reset clears items');
+  assert.equal(document.querySelectorAll('#discard-categories .pill.is-discarded').length, 0, 'Reset clears discard');
+  assert.equal(document.getElementById('cursed-count').textContent, '0', 'Reset resets item count');
+  assert.equal(count(), '0 / 8', 'Reset clears hand count in current mode');
   assert.equal(score(), '0', 'Reset clears score');
 
   console.log('Expansion assertions passed.');

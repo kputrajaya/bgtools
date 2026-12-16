@@ -233,6 +233,7 @@ p {
 }
 
 .inline-action select:focus-visible,
+.codes:focus-visible,
 .reset:focus-visible,
 .pill:focus-visible {
   outline: 2px solid var(--accent);
@@ -338,6 +339,7 @@ p {
 
 .pill[aria-disabled="true"] {
   opacity: 0.38;
+  cursor: not-allowed;
 }
 
 .pill.is-selected[aria-disabled="true"] {
