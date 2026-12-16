@@ -120,10 +120,10 @@ p {
 .score-count {
   min-width: 3.4rem;
   border: 1px solid var(--line);
-  color: var(--muted);
-  background: var(--panel-soft);
+  color: var(--ink);
+  background: #fff;
   font-weight: 600;
-  opacity: 0.62;
+  font-style: normal;
   cursor: default;
   user-select: none;
 }
@@ -474,12 +474,13 @@ p {
   z-index: 200;
   max-width: min(28rem, calc(100vw - 1.5rem));
   padding: 0.6rem 0.8rem;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line);
   border-radius: 0.7rem;
   color: var(--ink);
-  background: var(--panel);
+  background: #fff;
   box-shadow: 0 10px 30px rgb(48 38 22 / 18%);
   font-size: 0.74rem;
+  font-style: normal;
   line-height: 1.35;
   pointer-events: none;
   opacity: 0;
@@ -502,8 +503,9 @@ p {
 
 .toast-note {
   margin-top: 0.15rem;
-  color: var(--muted);
+  color: var(--ink);
   font-size: 0.68rem;
+  font-style: normal;
 }
 
 @media (max-width: 640px) {
