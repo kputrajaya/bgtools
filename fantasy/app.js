@@ -163,9 +163,27 @@ var playerCount = 2;
     return suitOrder || compareNames(a, b);
   }
 
-  function normalizeCardId(id) {
-    const value = String(id || '').trim();
-    return /^[0-9]+$/.test(value) ? `FR${value.padStart(2, '0')}` : value;
+  const CARD_NUMBER_BY_ID = new Map(PHYSICAL_CARD_IDS.map((id, index) => [id, index + 1]));
+  for (const [baseId, replacementId] of Object.entries(ACTIVE_REPLACEMENTS)) {
+    if (CARD_NUMBER_BY_ID.has(baseId)) {
+      CARD_NUMBER_BY_ID.set(replacementId, CARD_NUMBER_BY_ID.get(baseId));
+    }
+  }
+
+  function cardIdFromNumberToken(raw) {
+    const value = String(raw || '').trim();
+    if (!/^[0-9]+$/.test(value)) {
+      return null;
+    }
+    const number = Number(value);
+    if (number < 1 || number > PHYSICAL_CARD_IDS.length) {
+      return null;
+    }
+    return resolveActiveCardId(PHYSICAL_CARD_IDS[number - 1]);
+  }
+
+  function cardNumberForId(id) {
+    return CARD_NUMBER_BY_ID.get(id);
   }
 
   function selectedCards() {
@@ -893,7 +911,8 @@ var playerCount = 2;
       if (discard.size() >= MAX_DISCARD_SIZE) {
         break;
       }
-      const card = byId.get(normalizeCardId(rawId));
+      const cardId = cardIdFromNumberToken(rawId);
+      const card = cardId ? byId.get(cardId) : null;
       if (card && !card.cursedItem) {
         discard.addCard(card);
       }
@@ -991,8 +1010,8 @@ var playerCount = 2;
       if (cardsParam) {
         for (const rawEntry of cardsParam.split(',')) {
           if (!rawEntry) continue;
-          const cardId = normalizeCardId(rawEntry);
-          const card = byId.get(cardId);
+          const cardId = cardIdFromNumberToken(rawEntry);
+          const card = cardId ? byId.get(cardId) : null;
           if (card && !card.cursedItem) {
             hand.addCard(card);
           }
@@ -1002,7 +1021,8 @@ var playerCount = 2;
       const itemsParam = params.get('i') || '';
       if (itemsParam) {
         for (const rawId of itemsParam.split(',')) {
-          const card = byId.get(normalizeCardId(rawId));
+          const cardId = cardIdFromNumberToken(rawId);
+          const card = cardId ? byId.get(cardId) : null;
           if (card && card.cursedItem) {
             hand.addCard(card);
           }
@@ -1032,15 +1052,24 @@ var playerCount = 2;
     }
 
     if (handCards.length) {
-      params.push(`c=${handCards.map((card) => card.id).join(',')}`);
+      const codes = handCards.map((card) => cardNumberForId(card.id)).filter(Boolean);
+      if (codes.length) {
+        params.push(`c=${codes.join(',')}`);
+      }
     }
 
     if (itemIds.length) {
-      params.push(`i=${itemIds.join(',')}`);
+      const codes = itemIds.map((id) => cardNumberForId(id)).filter(Boolean);
+      if (codes.length) {
+        params.push(`i=${codes.join(',')}`);
+      }
     }
 
     if (discardIds.length) {
-      params.push(`d=${discardIds.join(',')}`);
+      const codes = discardIds.map((id) => cardNumberForId(id)).filter(Boolean);
+      if (codes.length) {
+        params.push(`d=${codes.join(',')}`);
+      }
     }
 
     const url = new URL(window.location.href);

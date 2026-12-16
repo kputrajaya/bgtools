@@ -71,13 +71,9 @@ function startServer() {
 
   assert.match(url, /[?&]m=a(&|$)/, 'mode encoded as a');
   assert.match(url, /[?&]p=3(&|$)/, 'players encoded as p=3');
-  assert.match(
-    url,
-    /[?&]c=CH06,CH11,FR49,FR19,CH22,FR02,FR04,FR05,FR07(&|$)/,
-    'cards encoded in c without action args'
-  );
-  assert.match(url, /[?&]i=CH39,CH24(&|$)/, 'items encoded as i');
-  assert.match(url, /[?&]d=FR01,CH17(&|$)/, 'discards encoded as d');
+  assert.match(url, /[?&]c=64,67,51,19,53,2,4,5,7(&|$)/, 'cards encoded as physical numbers in c');
+  assert.match(url, /[?&]i=93,91(&|$)/, 'items encoded as physical numbers in i');
+  assert.match(url, /[?&]d=1,6(&|$)/, 'discards encoded as physical numbers in d');
   assert.doesNotMatch(url, /[?&]a=/, 'separate actions param is gone');
 
   // Reload from the generated URL and verify auto state is restored.
@@ -104,7 +100,7 @@ function startServer() {
   assert.equal(d2.querySelector('[data-book-suit]').value, autoBookSuit, 'Book suit restored');
 
   // Short URL without optional defaults.
-  const minimal = await loadAppFromUrl(`${base}?c=FR01,FR13,FR16`);
+  const minimal = await loadAppFromUrl(`${base}?c=1,13,16`);
   assert.equal(minimal.window.document.getElementById('score').textContent, '126');
   assert.equal(minimal.window.document.getElementById('expansions').value, 'core');
 
@@ -114,7 +110,7 @@ function startServer() {
   const codesMode = codesDoc.getElementById('expansions');
   codesDom.window.prompt = () => '6, 64, 91';
   codesDoc.getElementById('codes').click();
-  assert.equal(codesDom.window.location.search, '?c=FR06', 'unselectable codes stay out of URL');
+  assert.equal(codesDom.window.location.search, '?c=6', 'unselectable codes stay out of URL');
 
   codesMode.value = 'suits';
   dispatch(codesDom, codesMode, 'change');
@@ -123,9 +119,13 @@ function startServer() {
   codesDoc.getElementById('codes').click();
   const codesParams = new URLSearchParams(codesDom.window.location.search);
   assert.equal(codesParams.get('m'), 's', 'mode remains unchanged');
-  assert.deepEqual(codesParams.get('c').split(',').sort(), ['CH16', 'CH17'], 'only selectable codes in URL');
+  assert.deepEqual(
+    codesParams.get('c').split(',').map(Number).sort((a, b) => a - b),
+    [6, 57],
+    'only selectable codes in URL as physical numbers'
+  );
   assert.equal(codesParams.get('i'), null, 'ignored item code stays out of URL');
-  assert.equal(codesDom.window.location.search.includes('FR03'), false, 'replaced Land Bell Tower stays out of URL');
+  assert.equal(codesParams.get('c').split(',').includes('3'), false, 'replaced Land Bell Tower stays out of URL');
 
   console.log('URL state round-trip test passed:', url);
   dom.window.close();
