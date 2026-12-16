@@ -519,10 +519,10 @@ var playerCount = 2;
     const notes = [];
 
     if (needsDiscardSelection()) {
-      notes.push('Discards need to be selected.');
+      notes.push('Please select discards.');
     }
     if (mode === 'beam') {
-      notes.push('Too many combos — true max not guaranteed.');
+      notes.push('Too many combos to find true max.');
     }
 
     els.toastTitle.textContent = warningOnly ? notes[0] : 'Options optimized';
@@ -530,7 +530,7 @@ var playerCount = 2;
       els.toastNote.textContent = '';
       els.toastNote.hidden = true;
     } else {
-      els.toastNote.textContent = notes.join(' ');
+      els.toastNote.textContent = notes.join('\n');
       els.toastNote.hidden = !notes.length;
     }
     clearTimeout(toastTimer);
@@ -659,7 +659,7 @@ var playerCount = 2;
   function playerCountActionMarkup() {
     const current = Number(window.playerCount);
     const options = [2, 3, 4, 5, 6]
-      .map((count) => `<option value="${count}"${count === current ? ' selected' : ''}>${count}P</option>`)
+      .map((count) => `<option value="${count}"${count === current ? ' selected' : ''}>${count}</option>`)
       .join('');
 
     return inlineAction(

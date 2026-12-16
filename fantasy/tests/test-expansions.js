@@ -44,6 +44,7 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   const players = document.querySelector('[data-player-count]');
   assert.ok(players, 'Genie shows an inline player-count chip');
   assert.equal(players.disabled, false, 'player-count chip usable before full hand');
+  assert.deepEqual([...players.options].map((option) => option.textContent), ['2', '3', '4', '5', '6']);
   players.value = '4';
   players.dispatchEvent(new Event('change', { bubbles: true }));
   assert.equal(score(), '-20', 'Genie scores -20 with four players');
@@ -97,7 +98,7 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   assert.equal(document.getElementById('toast').hidden, false, 'discard warning toast appears');
   assert.equal(document.getElementById('toast-title').textContent, 'Options optimized');
   assert.equal(document.getElementById('toast-note').hidden, false, 'discard warning note appears');
-  assert.match(document.getElementById('toast-note').textContent, /Discards need to be selected/);
+  assert.match(document.getElementById('toast-note').textContent, /Please select discards\./);
 
   // Ghoul reads wizard/leader/army/beast/undead discards.
   document.getElementById('reset').click();
@@ -197,7 +198,7 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   assert.equal(document.getElementById('toast').hidden, false, 'beam optimization toast appears');
   assert.equal(document.getElementById('toast-title').textContent, 'Options optimized');
   assert.equal(document.getElementById('toast-note').hidden, false, 'beam optimization shows heuristic note');
-  assert.match(document.getElementById('toast-note').textContent, /Too many combos/);
+  assert.equal(document.getElementById('toast-note').textContent, 'Too many combos to find true max.');
   clickMain('FR01');
   assert.equal(document.getElementById('toast').hidden, true, 'state change hides stale toast');
   assert.equal(document.getElementById('toast').classList.contains('is-visible'), false, 'stale toast fade class removed');

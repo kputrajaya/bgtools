@@ -120,7 +120,7 @@ p {
   min-width: 3.4rem;
   border: 1px solid var(--line);
   color: var(--ink);
-  background: var(--panel-soft);
+  background: var(--panel);
   font-weight: 600;
   font-style: normal;
   cursor: default;
@@ -457,7 +457,7 @@ p {
   border: 1px solid var(--line);
   border-radius: 0.7rem;
   color: var(--ink);
-  background: var(--panel-soft);
+  background: var(--panel);
   box-shadow: 0 10px 30px rgb(48 38 22 / 18%);
   font-size: 0.74rem;
   font-style: normal;
@@ -486,6 +486,7 @@ p {
   color: var(--ink);
   font-size: 0.68rem;
   font-style: normal;
+  white-space: pre-line;
 }
 
 @media (max-width: 640px) {
