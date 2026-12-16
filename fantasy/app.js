@@ -24,6 +24,36 @@ var playerCount = 2;
   const TOAST_DURATION = 4000;
   const TOAST_FADE_MS = 200;
   const INPUT_ACTION_IDS = new Set(['FR51', 'FR52', 'CH22', 'CH23', 'FR53', 'FR09', 'FR49', 'CH08']);
+  const PHYSICAL_CARD_IDS = [
+    'FR01', 'FR02', 'FR03', 'FR04', 'FR05',
+    'FR06', 'FR07', 'FR08', 'FR09', 'FR10',
+    'FR11', 'FR12', 'FR13', 'FR14', 'FR15',
+    'FR16', 'FR17', 'FR18', 'FR19', 'FR20',
+    'FR21', 'FR22', 'FR23', 'FR24', 'FR25',
+    'FR26', 'FR27', 'FR28', 'FR29', 'FR30',
+    'FR54', 'FR31', 'FR32', 'FR33', 'FR34',
+    'FR35', 'FR36', 'FR37', 'FR38', 'FR39',
+    'FR40', 'FR55', 'FR41', 'FR42', 'FR43',
+    'FR44', 'FR45', 'FR46', 'FR47', 'FR48',
+    'FR49', 'FR50', 'FR51', 'FR52', 'FR53',
+    'CH05', 'CH16', 'CH02', 'CH04', 'CH03',
+    'CH01', 'CH08', 'CH10', 'CH06', 'CH07',
+    'CH09', 'CH11', 'CH15', 'CH12', 'CH14',
+    'CH13', 'CH30', 'CH26', 'CH27', 'CH44',
+    'CH28', 'CH33', 'CH40', 'CH43', 'CH42',
+    'CH35', 'CH45', 'CH34', 'CH29', 'CH46',
+    'CH38', 'CH41', 'CH25', 'CH32', 'CH31',
+    'CH24', 'CH37', 'CH39', 'CH36', 'CH47',
+  ];
+  const ACTIVE_REPLACEMENTS = {
+    FR06: 'CH17',
+    FR08: 'CH18',
+    FR25: 'CH19',
+    FR28: 'CH20',
+    FR48: 'CH21',
+    FR51: 'CH22',
+    FR52: 'CH23',
+  };
   const collator = new Intl.Collator('en', { sensitivity: 'base' });
 
   const SUIT_LABEL = {
@@ -904,7 +934,10 @@ var playerCount = 2;
     for (const match of matches) {
       const compact = match.toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (/^\d+$/.test(compact)) {
-        ids.push(normalizeCardId(compact));
+        const number = Number(compact);
+        if (number >= 1 && number <= PHYSICAL_CARD_IDS.length) {
+          ids.push(PHYSICAL_CARD_IDS[number - 1]);
+        }
         continue;
       }
 
@@ -920,6 +953,14 @@ var playerCount = 2;
     }
 
     return ids;
+  }
+
+  function resolveActiveCardId(id) {
+    if (byId.has(id)) {
+      return id;
+    }
+    const replacement = ACTIVE_REPLACEMENTS[id];
+    return replacement && byId.has(replacement) ? replacement : null;
   }
 
   function ensureModeForCodes(ids) {
@@ -952,7 +993,7 @@ var playerCount = 2;
   function loadCodes(value) {
     const ids = parseCardCodes(value);
     ensureModeForCodes(ids);
-    const validIds = [...new Set(ids.filter((id) => byId.has(id)))];
+    const validIds = [...new Set(ids.map(resolveActiveCardId).filter(Boolean))];
     if (!validIds.length) {
       return;
     }

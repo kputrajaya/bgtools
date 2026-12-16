@@ -146,6 +146,26 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   assert.ok(document.querySelector('#cursed-categories [data-card-id="CH24"].is-selected'), 'Codes selects cursed item');
   assert.equal(document.querySelectorAll('[data-player-count]').length, 2, 'both player-count cards get chips');
 
+  // Physical 1-95 order: 31 Jester, 42 Phoenix, 57 Building Bell Tower, 91 Spyglass.
+  setExpansion('core');
+  document.getElementById('reset').click();
+  dom.window.prompt = () => '31 42';
+  document.getElementById('codes').click();
+  assert.deepEqual(
+    [...document.querySelectorAll('#categories .pill.is-selected')].map((pill) => pill.dataset.cardId).sort(),
+    ['FR54', 'FR55'],
+    'physical 31 and 42 map to Jester and Phoenix'
+  );
+  dom.window.prompt = () => '6, 64, 91';
+  document.getElementById('codes').click();
+  assert.equal(document.getElementById('expansions').value, 'both', 'physical codes enable both modes');
+  assert.deepEqual(
+    [...document.querySelectorAll('#categories .pill.is-selected')].map((pill) => pill.dataset.cardId).sort(),
+    ['CH06', 'CH17'],
+    'physical 6 uses active Fountain replacement and 64 maps to Genie'
+  );
+  assert.ok(document.querySelector('#cursed-categories [data-card-id="CH24"].is-selected'), 'physical 91 maps to Spyglass');
+
   // Extra-card sources stack, but hand is hard-capped at 9 with Extra Suits.
   document.getElementById('reset').click();
   ['CH20', 'CH06', 'CH09'].forEach(clickMain);
