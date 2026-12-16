@@ -518,11 +518,11 @@ var playerCount = 2;
     const warningOnly = mode === 'warning';
     const notes = [];
 
-    if (needsDiscardSelection()) {
-      notes.push('Please select discards.');
-    }
     if (mode === 'beam') {
       notes.push('Too many combos to find true max.');
+    }
+    if (needsDiscardSelection()) {
+      notes.push('Discard area still empty');
     }
 
     els.toastTitle.textContent = warningOnly ? notes[0] : 'Options optimized';

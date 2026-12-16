@@ -98,7 +98,7 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   assert.equal(document.getElementById('toast').hidden, false, 'discard warning toast appears');
   assert.equal(document.getElementById('toast-title').textContent, 'Options optimized');
   assert.equal(document.getElementById('toast-note').hidden, false, 'discard warning note appears');
-  assert.match(document.getElementById('toast-note').textContent, /Please select discards\./);
+  assert.match(document.getElementById('toast-note').textContent, /Discard area still empty/);
 
   // Ghoul reads wizard/leader/army/beast/undead discards.
   document.getElementById('reset').click();
