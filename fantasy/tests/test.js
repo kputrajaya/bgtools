@@ -157,6 +157,13 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
     ['FR01', 'FR13', 'FR16']
   );
 
+  const selectedMountain = document.querySelector('#categories [data-card-id="FR01"]');
+  assert.notEqual(selectedMountain.querySelector('.pill-points').textContent, '9', 'selected chip shows live points');
+  selectedMountain.dispatchEvent(new MouseEvent('pointerover', { bubbles: true, relatedTarget: document.body }));
+  await new Promise((resolve) => setTimeout(resolve, 550));
+  assert.equal(document.querySelector('#card-detail-title .detail-points').textContent, '9', 'tooltip shows base strength');
+  selectedMountain.dispatchEvent(new MouseEvent('pointerout', { bubbles: true, relatedTarget: document.body }));
+
   dom.window.prompt = () => '2 4';
   document.getElementById('codes').click();
   assert.equal(count(), '5 / 7', 'Codes adds to the current hand');

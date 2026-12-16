@@ -1154,8 +1154,7 @@ var playerCount = 2;
     }
 
     const detail = window.CARD_DETAILS && window.CARD_DETAILS[cardId];
-    const selectedCard = hand.getCardById(cardId);
-    const shownPoints = selectedCard ? selectedCard.points() : card.strength;
+    const shownPoints = card.strength;
 
     els.cardDetailTitle.textContent = '';
     const nameText = document.createElement('span');
