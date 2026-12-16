@@ -116,15 +116,26 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   click('FR39');
   assert.equal(count(), '8 / 8');
 
-  // Right-click opens card details; outside pointerdown closes it.
+  // Hovering a pill for 500ms opens card details; leaving closes it.
   const detailPill = document.querySelector('[data-card-id="FR01"]');
-  detailPill.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 20, clientY: 30 }));
-  assert.equal(document.getElementById('card-detail').hidden, false, 'card detail opens');
+  assert.equal(detailPill.getAttribute('title'), null, 'right-click title hint removed');
+  detailPill.dispatchEvent(new MouseEvent('pointerover', { bubbles: true, relatedTarget: document.body }));
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.equal(document.getElementById('card-detail').hidden, true, 'card detail waits for hover delay');
+  await new Promise((resolve) => setTimeout(resolve, 250));
+  assert.equal(document.getElementById('card-detail').hidden, false, 'card detail opens after hover');
   assert.match(document.getElementById('card-detail-title').textContent, /Mountain/);
   assert.equal(document.querySelector('#card-detail-title .detail-points').textContent, '9');
   assert.match(document.getElementById('card-detail-body').textContent, /Smoke/);
+  detailPill.dispatchEvent(new MouseEvent('pointerout', { bubbles: true, relatedTarget: document.body }));
+  assert.equal(document.getElementById('card-detail').hidden, true, 'card detail closes on pointer leave');
+
+  // Pointerdown also closes hover details.
+  detailPill.dispatchEvent(new MouseEvent('pointerover', { bubbles: true, relatedTarget: document.body }));
+  await new Promise((resolve) => setTimeout(resolve, 550));
+  assert.equal(document.getElementById('card-detail').hidden, false, 'card detail reopens after hover');
   document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: 0, clientY: 0 }));
-  assert.equal(document.getElementById('card-detail').hidden, true, 'card detail closes on outside pointerdown');
+  assert.equal(document.getElementById('card-detail').hidden, true, 'card detail closes on pointerdown');
 
   console.log('All UI assertions passed.');
   dom.window.close();

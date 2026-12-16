@@ -20,6 +20,7 @@ var playerCount = 2;
   const AUTO_ASYNC_THRESHOLD = 1000;
   const AUTO_CHUNK_SIZE = 100;
   const BEAM_WIDTH = 30;
+  const DETAIL_DELAY = 500;
   const TOAST_DURATION = 4000;
   const TOAST_FADE_MS = 200;
   const INPUT_ACTION_IDS = new Set(['FR51', 'FR52', 'CH22', 'CH23', 'FR53', 'FR09', 'FR49', 'CH08']);
@@ -96,6 +97,7 @@ var playerCount = 2;
   let optimizing = false;
   let toastTimer = null;
   let toastHideTimer = null;
+  let detailHoverPill = null;
   let bookDraft = { cardId: '', suit: '' };
 
   const HTML_ESCAPES = {
@@ -695,7 +697,6 @@ var playerCount = 2;
         aria-pressed="${pressed}"
         aria-disabled="${canAdd ? 'false' : 'true'}"
         aria-label="${escapeHtml(actionLabel)} ${escapeHtml(card.name)}"
-        title="Right-click to view info"
       >
         <span class="pill-name">${escapeHtml(card.name)}${pointsText}</span>
       </button>
@@ -988,6 +989,7 @@ var playerCount = 2;
   }
 
   function hideCardDetail() {
+    detailHoverPill = null;
     els.cardDetail.hidden = true;
   }
 
@@ -1221,6 +1223,7 @@ var playerCount = 2;
 
   const detailContainers = [els.categories, els.cursedCategories, els.discardCategories];
   let pressState = null;
+  let hoverState = null;
   let suppressClick = false;
 
   function findDetailPill(target) {
@@ -1241,9 +1244,77 @@ var playerCount = 2;
     }
   }
 
+  function clearHoverTimer() {
+    if (hoverState) {
+      clearTimeout(hoverState.timer);
+      hoverState = null;
+    }
+  }
+
+  function startHoverDetail(pill) {
+    if ((hoverState && hoverState.pill === pill) || detailHoverPill === pill) {
+      return;
+    }
+
+    clearHoverTimer();
+    if (detailHoverPill && detailHoverPill !== pill) {
+      hideCardDetail();
+    }
+
+    const timer = setTimeout(() => {
+      if (!hoverState || hoverState.pill !== pill) {
+        return;
+      }
+      hoverState = null;
+      if (!document.contains(pill) || !byId.has(pill.dataset.cardId)) {
+        return;
+      }
+      detailHoverPill = pill;
+      showCardDetail(pill.dataset.cardId, pill);
+    }, DETAIL_DELAY);
+
+    hoverState = { pill, timer };
+  }
+
+  document.addEventListener(
+    'pointerover',
+    (event) => {
+      const pill = findDetailPill(event.target);
+      if (!pill) {
+        return;
+      }
+      if (event.relatedTarget && pill.contains(event.relatedTarget)) {
+        return;
+      }
+      startHoverDetail(pill);
+    },
+    true
+  );
+
+  document.addEventListener(
+    'pointerout',
+    (event) => {
+      const pill = findDetailPill(event.target);
+      if (!pill) {
+        return;
+      }
+      if (event.relatedTarget && pill.contains(event.relatedTarget)) {
+        return;
+      }
+      if (hoverState && hoverState.pill === pill) {
+        clearHoverTimer();
+      }
+      if (detailHoverPill === pill) {
+        hideCardDetail();
+      }
+    },
+    true
+  );
+
   document.addEventListener(
     'pointerdown',
     (event) => {
+      clearHoverTimer();
       hideCardDetail();
       suppressClick = false;
 
@@ -1264,7 +1335,7 @@ var playerCount = 2;
         }
         suppressClick = true;
         showCardDetail(pill.dataset.cardId, pill);
-      }, 500);
+      }, DETAIL_DELAY);
 
       pressState = { pill, startX, startY, timer };
     },
@@ -1285,7 +1356,14 @@ var playerCount = 2;
   );
 
   document.addEventListener('pointerup', clearPressTimer, true);
-  document.addEventListener('pointercancel', clearPressTimer, true);
+  document.addEventListener(
+    'pointercancel',
+    () => {
+      clearPressTimer();
+      clearHoverTimer();
+    },
+    true
+  );
 
   document.addEventListener(
     'click',
@@ -1303,19 +1381,15 @@ var playerCount = 2;
   );
 
   document.addEventListener('contextmenu', (event) => {
-    const pill = findDetailPill(event.target);
-    if (!pill) {
-      return;
+    if (findDetailPill(event.target)) {
+      event.preventDefault();
     }
-    event.preventDefault();
-    clearPressTimer();
-    suppressClick = false;
-    showCardDetail(pill.dataset.cardId, pill);
   });
 
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
       clearPressTimer();
+      clearHoverTimer();
       hideCardDetail();
     }
   });
@@ -1324,12 +1398,15 @@ var playerCount = 2;
     'scroll',
     () => {
       clearPressTimer();
+      clearHoverTimer();
       hideCardDetail();
     },
     true
   );
 
   window.addEventListener('resize', () => {
+    clearPressTimer();
+    clearHoverTimer();
     hideCardDetail();
     syncTopbarHeight();
   });
