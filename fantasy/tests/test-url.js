@@ -104,27 +104,28 @@ function startServer() {
   assert.equal(minimal.window.document.getElementById('score').textContent, '126');
   assert.equal(minimal.window.document.getElementById('expansions').value, 'core');
 
-  // Codes ignores unselectable cards and keeps them out of the URL.
+  // Codes switches on required expansions and keeps unselectable cards out of URLs.
   const codesDom = await loadAppFromUrl(base);
   const codesDoc = codesDom.window.document;
   const codesMode = codesDoc.getElementById('expansions');
-  codesDom.window.prompt = () => '6, 64, 91';
+  codesDom.window.prompt = () => '1, 95';
   codesDoc.getElementById('codes').click();
-  assert.equal(codesDom.window.location.search, '?c=6', 'unselectable codes stay out of URL');
+  assert.equal(codesMode.value, 'items', 'Codes switches to Items for item code');
+  assert.equal(codesDom.window.location.search, '?m=i&c=1&i=95', 'item mode and numbers encoded in URL');
 
   codesMode.value = 'suits';
   dispatch(codesDom, codesMode, 'change');
   codesDoc.getElementById('reset').click();
-  codesDom.window.prompt = () => '3, 6, 57, 91';
+  codesDom.window.prompt = () => '3, 6, 57';
   codesDoc.getElementById('codes').click();
   const codesParams = new URLSearchParams(codesDom.window.location.search);
-  assert.equal(codesParams.get('m'), 's', 'mode remains unchanged');
+  assert.equal(codesParams.get('m'), 's', 'Suits mode preserved');
   assert.deepEqual(
     codesParams.get('c').split(',').map(Number).sort((a, b) => a - b),
     [6, 57],
     'only selectable codes in URL as physical numbers'
   );
-  assert.equal(codesParams.get('i'), null, 'ignored item code stays out of URL');
+  assert.equal(codesParams.get('i'), null, 'no items encoded in Suits mode');
   assert.equal(codesParams.get('c').split(',').includes('3'), false, 'replaced Land Bell Tower stays out of URL');
 
   console.log('URL state round-trip test passed:', url);

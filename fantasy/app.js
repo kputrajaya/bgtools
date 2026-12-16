@@ -963,12 +963,36 @@ var playerCount = 2;
     return replacement && byId.has(replacement) ? replacement : null;
   }
 
+  function ensureModeForNumbers(numbers) {
+    let needItems = false;
+    let needSuits = false;
+
+    for (const number of numbers) {
+      if (number >= 56 && number <= 71) {
+        needSuits = true;
+      } else if (number >= 72 && number <= 95) {
+        needItems = true;
+      }
+    }
+
+    const current = els.expansions.value;
+    const withItems = current === 'items' || current === 'both' || needItems;
+    const withSuits = current === 'suits' || current === 'both' || needSuits;
+    const next = withItems && withSuits ? 'both' : withItems ? 'items' : withSuits ? 'suits' : current;
+
+    if (next !== current) {
+      els.expansions.value = next;
+      applyExpansionMode(next);
+    }
+  }
+
   function loadCodes(value) {
     const numbers = parseCardCodes(value);
     if (!numbers.length) {
       return;
     }
 
+    ensureModeForNumbers(numbers);
     const hasSelectable = numbers.some((number) =>
       resolveActiveCardId(PHYSICAL_CARD_IDS[number - 1])
     );

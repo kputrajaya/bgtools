@@ -136,24 +136,26 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   spyPlayers.dispatchEvent(new Event('change', { bubbles: true }));
   assert.equal(score(), '-10', 'Spyglass scores -10 with two players');
 
-  // Codes respect the current mode and ignore unselectable cards entirely.
+  // Codes auto-enables the expansions needed by the entered numbers.
   setExpansion('core');
   document.getElementById('reset').click();
   dom.window.prompt = () => '64, 91';
   document.getElementById('codes').click();
-  assert.equal(document.getElementById('expansions').value, 'core', 'Codes does not switch expansion mode');
-  assert.equal(document.querySelectorAll('#categories .pill.is-selected').length, 0, 'unselectable suit code ignored');
-  assert.equal(document.querySelectorAll('#cursed-categories .pill.is-selected').length, 0, 'unselectable item code ignored');
+  assert.equal(document.getElementById('expansions').value, 'both', 'Codes switches to needed expansion modes');
+  assert.ok(document.querySelector('#categories [data-card-id="CH06"].is-selected'), 'Genie selected after mode switch');
+  assert.ok(document.querySelector('#cursed-categories [data-card-id="CH24"].is-selected'), 'Spyglass selected after mode switch');
+  assert.equal(document.querySelectorAll('[data-player-count]').length, 2, 'both player-count cards get chips');
 
-  dom.window.prompt = () => '6, 64, 91';
+  // Input mixing Suits and Cursed Items switches to All.
+  document.getElementById('reset').click();
+  dom.window.prompt = () => '23,55,42,52,49,58,8,95';
   document.getElementById('codes').click();
-  assert.deepEqual(
-    [...document.querySelectorAll('#categories .pill.is-selected')].map((pill) => pill.dataset.cardId),
-    ['FR06'],
-    'only selectable base code is loaded in core mode'
-  );
+  assert.equal(document.getElementById('expansions').value, 'both', 'mixed input switches to All');
+  assert.ok(document.querySelector('#cursed-categories [data-card-id="CH47"].is-selected'), 'Wishing Ring selected');
+  assert.equal(count(), '7 / 8', 'seven regular cards selected alongside item');
 
   // Physical 1-95 order: 31 Jester, 42 Phoenix, 57 Building Bell Tower, 91 Spyglass.
+  setExpansion('core');
   document.getElementById('reset').click();
   dom.window.prompt = () => '31 42';
   document.getElementById('codes').click();
@@ -162,14 +164,6 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
     ['FR54', 'FR55'],
     'physical 31 and 42 map to Jester and Phoenix'
   );
-
-  setExpansion('both');
-  document.getElementById('reset').click();
-  dom.window.prompt = () => '64, 91';
-  document.getElementById('codes').click();
-  assert.ok(document.querySelector('#categories [data-card-id="CH06"].is-selected'), 'Codes selects available hand card');
-  assert.ok(document.querySelector('#cursed-categories [data-card-id="CH24"].is-selected'), 'Codes selects available item');
-  assert.equal(document.querySelectorAll('[data-player-count]').length, 2, 'both player-count cards get chips');
 
   // Codes caps hand at 8 in Suits mode and 9 when an extra-card source is included.
   setExpansion('suits');
@@ -209,19 +203,20 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   // Replaced/disabled versions are ignored in Extra Suits mode.
   setExpansion('suits');
   document.getElementById('reset').click();
-  dom.window.prompt = () => '3, 6, 57, 91';
+  dom.window.prompt = () => '3, 6, 57';
   document.getElementById('codes').click();
   assert.deepEqual(
     [...document.querySelectorAll('#categories .pill.is-selected')].map((pill) => pill.dataset.cardId).sort(),
     ['CH16', 'CH17'],
-    'Land Bell Tower and item code ignored; Building Bell Tower and Fountain replacement selected'
+    'Land Bell Tower ignored; Building Bell Tower and Fountain replacement selected'
   );
 
+  // Items mode stays Items for item codes; suit codes upgrade to All.
   setExpansion('items');
   document.getElementById('reset').click();
-  dom.window.prompt = () => '64 91';
+  dom.window.prompt = () => '91';
   document.getElementById('codes').click();
-  assert.equal(document.querySelectorAll('#categories .pill.is-selected').length, 0, 'suit-only code ignored in items mode');
+  assert.equal(document.getElementById('expansions').value, 'items', 'item-only input keeps Items mode');
   assert.deepEqual(
     [...document.querySelectorAll('#cursed-categories .pill.is-selected')].map((pill) => pill.dataset.cardId),
     ['CH24'],
