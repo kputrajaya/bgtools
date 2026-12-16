@@ -15,7 +15,7 @@ var playerCount = 2;
   const BOOK_TARGET_EXCLUDED = new Set([BOOK_OF_CHANGES, 'FR55']);
   const ANGEL = 'CH08';
   const DEFAULT_PLAYER_COUNT = 2;
-  const MAX_DISCARD_SIZE = 20;
+  const MAX_DISCARD_SIZE = 30;
   const AUTO_OPTIMIZE_LIMIT = 5000;
   const AUTO_ASYNC_THRESHOLD = 1000;
   const AUTO_CHUNK_SIZE = 100;
@@ -83,11 +83,15 @@ var playerCount = 2;
     score: document.getElementById('score'),
     count: document.getElementById('count'),
     reset: document.getElementById('reset'),
+    toast: document.getElementById('toast'),
+    toastTitle: document.getElementById('toast-title'),
+    toastNote: document.getElementById('toast-note'),
   };
 
   let lastAutoSignature = null;
   let activeOptimization = null;
   let optimizing = false;
+  let toastTimer = null;
   let bookDraft = { cardId: '', suit: '' };
 
   const HTML_ESCAPES = {
@@ -254,12 +258,19 @@ var playerCount = 2;
     els.score.classList.toggle('is-negative', score < 0);
   }
 
+  function hideToast() {
+    clearTimeout(toastTimer);
+    toastTimer = null;
+    els.toast.hidden = true;
+  }
+
   function cancelOptimization() {
     if (activeOptimization) {
       clearTimeout(activeOptimization.timer);
       activeOptimization = null;
     }
     optimizing = false;
+    hideToast();
   }
 
   function prepareOptimization() {
@@ -337,6 +348,7 @@ var playerCount = 2;
       optimizing = false;
       applyBestCombo(entries, bestCombo);
       render();
+      showOptimizationToast('exact');
     };
 
     const processChunk = () => {
@@ -394,6 +406,7 @@ var playerCount = 2;
       optimizing = false;
       applyBestCombo(entries, bestCombo);
       render();
+      showOptimizationToast('beam');
     };
 
     const finishEntry = () => {
@@ -461,16 +474,39 @@ var playerCount = 2;
   function optimizeInputActions(signature) {
     const plan = prepareOptimization();
     if (!plan.totalCombos) {
-      return;
+      return null;
     }
 
     if (plan.totalCombos > AUTO_OPTIMIZE_LIMIT) {
       startBeamOptimization(plan.entries, signature);
-    } else if (plan.totalCombos > AUTO_ASYNC_THRESHOLD) {
-      startAsyncOptimization(plan, signature);
-    } else {
-      runSyncExhaustiveOptimization(plan);
+      return null;
     }
+
+    if (plan.totalCombos > AUTO_ASYNC_THRESHOLD) {
+      startAsyncOptimization(plan, signature);
+      return null;
+    }
+
+    runSyncExhaustiveOptimization(plan);
+    return 'exact';
+  }
+
+  function showOptimizationToast(mode) {
+    els.toastTitle.textContent = 'Options optimized';
+    const hasNote = mode === 'beam';
+    els.toastNote.textContent = hasNote
+      ? 'Too many combinations — true maximum may not be reached.'
+      : '';
+    els.toastNote.hidden = !hasNote;
+    els.toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(
+      () => {
+        toastTimer = null;
+        els.toast.hidden = true;
+      },
+      hasNote ? 5000 : 3000
+    );
   }
 
   function optionsMarkup(sortedChoices, currentId) {
@@ -991,12 +1027,13 @@ var playerCount = 2;
   function render() {
     const isFull = hand.size() >= hand.limit();
 
+    let toastMode = null;
     if (isFull) {
       const signature = autoStateSignature();
       if (signature !== lastAutoSignature) {
         cancelOptimization();
         lastAutoSignature = signature;
-        optimizeInputActions(signature);
+        toastMode = optimizeInputActions(signature);
       }
     } else {
       cancelOptimization();
@@ -1017,6 +1054,9 @@ var playerCount = 2;
     fitInlineSelects();
     document.body.classList.toggle('is-optimizing', optimizing);
     updateUrl();
+    if (toastMode) {
+      showOptimizationToast(toastMode);
+    }
   }
 
   function resetBookDraft() {

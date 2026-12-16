@@ -136,22 +136,22 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   clickCursed('CH46');
   assert.equal(count(), '1 / 8', 'items-only final hand capped at 8');
 
-  // Discard area is hard-capped at 20.
+  // Discard area is hard-capped at 30.
   setExpansion('suits');
   document.getElementById('reset').click();
   const discardIds = [...document.querySelectorAll('#discard-categories .pill')].map((b) => b.dataset.cardId);
-  for (const id of discardIds.slice(0, 20)) {
+  for (const id of discardIds.slice(0, 30)) {
     clickDiscard(id);
   }
-  assert.equal(document.getElementById('discard-count').textContent, '20');
+  assert.equal(document.getElementById('discard-count').textContent, '30');
   assert.equal(
-    document.querySelector(`#discard-categories [data-card-id="${discardIds[20]}"]`).getAttribute('aria-disabled'),
+    document.querySelector(`#discard-categories [data-card-id="${discardIds[30]}"]`).getAttribute('aria-disabled'),
     'true',
-    '21st discard disabled'
+    '31st discard disabled'
   );
   clickDiscard(discardIds[0]);
   assert.equal(
-    document.querySelector(`#discard-categories [data-card-id="${discardIds[20]}"]`).getAttribute('aria-disabled'),
+    document.querySelector(`#discard-categories [data-card-id="${discardIds[30]}"]`).getAttribute('aria-disabled'),
     'false',
     'discard slot re-enabled after removing one'
   );
@@ -166,6 +166,12 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   assert.equal(document.body.classList.contains('is-optimizing'), false, 'beam fallback completes');
   assert.ok(Number.isFinite(Number(score())), 'large search produces finite score');
   assert.equal(document.querySelectorAll('#categories select:disabled').length, 0, 'inputs unlocked after beam fallback');
+  assert.equal(document.getElementById('toast').hidden, false, 'beam optimization toast appears');
+  assert.equal(document.getElementById('toast-title').textContent, 'Options optimized');
+  assert.equal(document.getElementById('toast-note').hidden, false, 'beam optimization shows heuristic note');
+  assert.match(document.getElementById('toast-note').textContent, /Too many combinations/);
+  clickMain('FR01');
+  assert.equal(document.getElementById('toast').hidden, true, 'state change hides stale toast');
 
   setExpansion('core');
   assert.equal(document.getElementById('cursed-panel').hidden, true, 'cursed panel hides again');

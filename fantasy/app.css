@@ -467,6 +467,38 @@ p {
   font-style: italic;
 }
 
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 1rem;
+  z-index: 200;
+  max-width: min(28rem, calc(100vw - 1.5rem));
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.7rem;
+  color: var(--ink);
+  background: var(--panel);
+  box-shadow: 0 10px 30px rgb(48 38 22 / 18%);
+  font-size: 0.74rem;
+  line-height: 1.35;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.toast[hidden] {
+  display: none;
+}
+
+.toast-title {
+  font-weight: 750;
+}
+
+.toast-note {
+  margin-top: 0.15rem;
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+
 @media (max-width: 640px) {
   .topbar-inner {
     gap: 0.45rem var(--chip-gap);

@@ -40,6 +40,9 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   doppelSelect = document.querySelector('[data-doppel-card="FR53"]');
   assert.equal(doppelSelect.disabled, false, 'inputs enabled at full hand');
   assert.notEqual(doppelSelect.value, '', 'auto-optimizer selected a copy target');
+  assert.equal(document.getElementById('toast').hidden, false, 'optimization toast appears');
+  assert.equal(document.getElementById('toast-title').textContent, 'Options optimized');
+  assert.equal(document.getElementById('toast-note').hidden, true, 'exact optimization has no heuristic note');
 
   // Manual override is respected while hand stays unchanged.
   doppelSelect.value = 'FR21';
