@@ -70,7 +70,6 @@ var playerCount = 2;
   const els = {
     cardDetail: document.getElementById('card-detail'),
     cardDetailTitle: document.getElementById('card-detail-title'),
-    cardDetailMeta: document.getElementById('card-detail-meta'),
     cardDetailBody: document.getElementById('card-detail-body'),
     categories: document.getElementById('categories'),
     cursedPanel: document.getElementById('cursed-panel'),
@@ -940,15 +939,7 @@ var playerCount = 2;
     const selectedCard = hand.getCardById(cardId);
     const shownPoints = selectedCard ? selectedCard.points() : card.strength;
 
-    els.cardDetailTitle.textContent = card.name;
-    els.cardDetailMeta.textContent = '';
-    const suitText = document.createElement('span');
-    suitText.textContent = suitLabel(card.suit);
-    const pointsBadge = document.createElement('span');
-    pointsBadge.className = 'detail-points';
-    pointsBadge.textContent = String(shownPoints);
-    pointsBadge.style.setProperty('--suit-dark', suitDark(card.suit));
-    els.cardDetailMeta.append(suitText, pointsBadge);
+    els.cardDetailTitle.textContent = `${card.name} (${shownPoints})`;
     els.cardDetailBody.textContent = '';
 
     const addLine = (text, className) => {
