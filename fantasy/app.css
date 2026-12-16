@@ -325,6 +325,21 @@ p {
   white-space: nowrap;
 }
 
+.pill-points {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.15rem;
+  margin-left: 0.05rem;
+  padding: 0.02rem 0.32rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 20%);
+  font-size: 0.66rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
 .pill.is-selected {
   border-color: var(--suit-dark, var(--accent-dark));
   color: #fff;
@@ -416,9 +431,28 @@ p {
 }
 
 .card-detail-meta {
+  display: flex;
+  align-items: center;
   margin-top: 0.15rem;
   color: var(--muted);
   font-size: 0.68rem;
+}
+
+.detail-points {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.15rem;
+  padding: 0.05rem 0.36rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--suit-dark, var(--ink));
+  background: var(--panel-soft);
+  background: color-mix(in srgb, var(--suit-dark, var(--ink)) 16%, var(--panel));
+  font-size: 0.68rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
 }
 
 .card-detail-body {

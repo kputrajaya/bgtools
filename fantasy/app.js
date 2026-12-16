@@ -622,7 +622,9 @@ var playerCount = 2;
 
     const selectedClass = isSelected ? ' is-selected' : '';
     const pointsText =
-      points !== undefined && Number.isFinite(points) ? ` · ${points}` : '';
+      points !== undefined && Number.isFinite(points)
+        ? ` · <span class="pill-points">${points}</span>`
+        : '';
 
     return `
       <button
@@ -935,8 +937,18 @@ var playerCount = 2;
     }
 
     const detail = window.CARD_DETAILS && window.CARD_DETAILS[cardId];
+    const selectedCard = hand.getCardById(cardId);
+    const shownPoints = selectedCard ? selectedCard.points() : card.strength;
+
     els.cardDetailTitle.textContent = card.name;
-    els.cardDetailMeta.textContent = `${suitLabel(card.suit)} · ${card.strength}`;
+    els.cardDetailMeta.textContent = '';
+    const suitText = document.createElement('span');
+    suitText.textContent = `${suitLabel(card.suit)} · `;
+    const pointsBadge = document.createElement('span');
+    pointsBadge.className = 'detail-points';
+    pointsBadge.textContent = String(shownPoints);
+    pointsBadge.style.setProperty('--suit-dark', suitDark(card.suit));
+    els.cardDetailMeta.append(suitText, pointsBadge);
     els.cardDetailBody.textContent = '';
 
     const addLine = (text, className) => {
