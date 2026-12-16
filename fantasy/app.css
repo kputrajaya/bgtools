@@ -121,7 +121,7 @@ p {
   min-width: 3.4rem;
   border: 1px solid var(--line);
   color: var(--ink);
-  background: #fff;
+  background: var(--panel-soft);
   font-weight: 600;
   font-style: normal;
   cursor: default;
@@ -477,7 +477,7 @@ p {
   border: 1px solid var(--line);
   border-radius: 0.7rem;
   color: var(--ink);
-  background: #fff;
+  background: var(--panel-soft);
   box-shadow: 0 10px 30px rgb(48 38 22 / 18%);
   font-size: 0.74rem;
   font-style: normal;
