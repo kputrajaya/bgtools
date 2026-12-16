@@ -299,7 +299,7 @@ p {
 
 .pill:hover:not([aria-disabled="true"]) {
   border-color: var(--suit-dark);
-  background: var(--panel-soft);
+  background: #fff;
   transform: translateY(-1px);
 }
 
