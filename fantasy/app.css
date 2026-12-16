@@ -469,8 +469,8 @@ p {
 
 .toast {
   position: fixed;
+  top: 1rem;
   left: 50%;
-  bottom: 1rem;
   z-index: 200;
   max-width: min(28rem, calc(100vw - 1.5rem));
   padding: 0.6rem 0.8rem;
@@ -482,7 +482,14 @@ p {
   font-size: 0.74rem;
   line-height: 1.35;
   pointer-events: none;
-  transform: translateX(-50%);
+  opacity: 0;
+  transform: translate(-50%, -0.4rem);
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
 }
 
 .toast[hidden] {

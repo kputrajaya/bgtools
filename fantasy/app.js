@@ -20,6 +20,8 @@ var playerCount = 2;
   const AUTO_ASYNC_THRESHOLD = 1000;
   const AUTO_CHUNK_SIZE = 100;
   const BEAM_WIDTH = 30;
+  const TOAST_DURATION = 4000;
+  const TOAST_FADE_MS = 200;
   const INPUT_ACTION_IDS = new Set(['FR51', 'FR52', 'CH22', 'CH23', 'FR53', 'FR09', 'FR49', 'CH08']);
   const collator = new Intl.Collator('en', { sensitivity: 'base' });
 
@@ -92,6 +94,7 @@ var playerCount = 2;
   let activeOptimization = null;
   let optimizing = false;
   let toastTimer = null;
+  let toastHideTimer = null;
   let bookDraft = { cardId: '', suit: '' };
 
   const HTML_ESCAPES = {
@@ -258,10 +261,21 @@ var playerCount = 2;
     els.score.classList.toggle('is-negative', score < 0);
   }
 
-  function hideToast() {
+  function hideToast(animate = false) {
     clearTimeout(toastTimer);
     toastTimer = null;
-    els.toast.hidden = true;
+    clearTimeout(toastHideTimer);
+    toastHideTimer = null;
+    els.toast.classList.remove('is-visible');
+
+    if (animate) {
+      toastHideTimer = setTimeout(() => {
+        toastHideTimer = null;
+        els.toast.hidden = true;
+      }, TOAST_FADE_MS);
+    } else {
+      els.toast.hidden = true;
+    }
   }
 
   function cancelOptimization() {
@@ -498,15 +512,18 @@ var playerCount = 2;
       ? 'Too many combos — true max not guaranteed.'
       : '';
     els.toastNote.hidden = !hasNote;
-    els.toast.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(
-      () => {
-        toastTimer = null;
-        els.toast.hidden = true;
-      },
-      4000
-    );
+    clearTimeout(toastHideTimer);
+    toastTimer = null;
+    toastHideTimer = null;
+    els.toast.hidden = false;
+    els.toast.classList.remove('is-visible');
+    void els.toast.offsetWidth;
+    els.toast.classList.add('is-visible');
+    toastTimer = setTimeout(() => {
+      toastTimer = null;
+      hideToast(true);
+    }, TOAST_DURATION);
   }
 
   function optionsMarkup(sortedChoices, currentId) {

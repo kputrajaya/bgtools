@@ -172,6 +172,7 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   assert.match(document.getElementById('toast-note').textContent, /Too many combos/);
   clickMain('FR01');
   assert.equal(document.getElementById('toast').hidden, true, 'state change hides stale toast');
+  assert.equal(document.getElementById('toast').classList.contains('is-visible'), false, 'stale toast fade class removed');
 
   setExpansion('core');
   assert.equal(document.getElementById('cursed-panel').hidden, true, 'cursed panel hides again');
