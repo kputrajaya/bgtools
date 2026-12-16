@@ -617,9 +617,12 @@ var playerCount = 2;
       extraClass = '',
       pressed = isSelected,
       actionLabel = isSelected ? 'Remove' : 'Add',
+      points,
     } = options;
 
     const selectedClass = isSelected ? ' is-selected' : '';
+    const pointsText =
+      points !== undefined && Number.isFinite(points) ? ` · ${points}` : '';
 
     return `
       <button
@@ -632,7 +635,7 @@ var playerCount = 2;
         aria-label="${escapeHtml(actionLabel)} ${escapeHtml(card.name)}"
         title="Right-click to view info"
       >
-        <span class="pill-name">${escapeHtml(card.name)}</span>
+        <span class="pill-name">${escapeHtml(card.name)}${pointsText}</span>
       </button>
     `;
   }
@@ -642,7 +645,11 @@ var playerCount = 2;
     const isSelected = Boolean(selectedCard);
     const canAdd = isSelected || hand._canAdd(card);
 
-    const button = pillMarkup(card, { isSelected, canAdd });
+    const button = pillMarkup(card, {
+      isSelected,
+      canAdd,
+      points: isSelected ? selectedCard.points() : undefined,
+    });
     const action = isSelected ? actionMarkup(selectedCard, card, handCards, locked) : '';
 
     return button + action;
