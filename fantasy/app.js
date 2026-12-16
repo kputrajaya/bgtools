@@ -495,7 +495,7 @@ var playerCount = 2;
     els.toastTitle.textContent = 'Options optimized';
     const hasNote = mode === 'beam';
     els.toastNote.textContent = hasNote
-      ? 'Too many combinations — true maximum may not be reached.'
+      ? 'Too many combos — true max not guaranteed.'
       : '';
     els.toastNote.hidden = !hasNote;
     els.toast.hidden = false;
@@ -505,7 +505,7 @@ var playerCount = 2;
         toastTimer = null;
         els.toast.hidden = true;
       },
-      hasNote ? 5000 : 3000
+      4000
     );
   }
 
