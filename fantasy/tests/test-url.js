@@ -104,6 +104,13 @@ function startServer() {
   assert.equal(minimal.window.document.getElementById('score').textContent, '126');
   assert.equal(minimal.window.document.getElementById('expansions').value, 'core');
 
+  // Same digit resolves to mode-appropriate active card version.
+  const coreSix = await loadAppFromUrl(`${base}?c=6`);
+  assert.ok(coreSix.window.document.querySelector('#categories [data-card-id="FR06"].is-selected'), 'core #6 is FR06');
+  const suitsSix = await loadAppFromUrl(`${base}?m=s&c=6`);
+  assert.ok(suitsSix.window.document.querySelector('#categories [data-card-id="CH17"].is-selected'), 'Suits #6 is CH17');
+  assert.equal(suitsSix.window.location.search, '?m=s&c=6', 'URL keeps physical digit');
+
   // Codes switches on required expansions and keeps unselectable cards out of URLs.
   const codesDom = await loadAppFromUrl(base);
   const codesDoc = codesDom.window.document;
@@ -142,6 +149,8 @@ function startServer() {
   dom.window.close();
   dom2.window.close();
   minimal.window.close();
+  coreSix.window.close();
+  suitsSix.window.close();
   codesDom.window.close();
   noSuitsDom.window.close();
   server.close();

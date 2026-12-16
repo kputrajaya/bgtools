@@ -1042,7 +1042,7 @@ var playerCount = 2;
       if (!id) {
         continue;
       }
-      toggleCardSelection(id);
+      addCardSelection(id);
     }
     render();
   }
@@ -1284,6 +1284,23 @@ var playerCount = 2;
     resetBookDraft();
   }
 
+  function addCardSelection(cardId) {
+    if (hand.getCardById(cardId)) {
+      return false;
+    }
+
+    const card = byId.get(cardId);
+    if (!card || !hand.addCard(card)) {
+      return false;
+    }
+
+    if (discard.containsId(cardId)) {
+      discard.deleteCardById(cardId);
+    }
+    trimOverfullHand();
+    return true;
+  }
+
   function toggleCardSelection(cardId) {
     const existing = hand.getCardById(cardId);
 
@@ -1292,16 +1309,11 @@ var playerCount = 2;
       if (cardId === BOOK_OF_CHANGES) {
         resetBookDraft();
       }
-    } else {
-      const card = byId.get(cardId);
-      if (card && hand.addCard(card)) {
-        if (discard.containsId(cardId)) {
-          discard.deleteCardById(cardId);
-        }
-      }
+      trimOverfullHand();
+      return;
     }
 
-    trimOverfullHand();
+    addCardSelection(cardId);
   }
 
   function addOrRemoveCard(cardId) {
