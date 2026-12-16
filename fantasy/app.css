@@ -176,7 +176,8 @@ p {
 }
 
 .page {
-  width: min(76rem, 100%);
+  width: 100%;
+  max-width: 960px;
   margin: 0 auto;
   padding: 1rem 1rem 2rem;
 }
@@ -230,20 +231,6 @@ p {
 
 .inline-action.book-action select {
   max-width: 7.5rem;
-}
-
-.inline-hint {
-  display: inline-flex;
-  align-items: center;
-  height: var(--pill-min-height);
-  padding: var(--pill-py) var(--pill-px);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  color: var(--muted);
-  background: var(--panel-soft);
-  font-size: 0.68rem;
-  font-style: italic;
-  font-weight: 650;
 }
 
 .inline-action select:focus-visible,
@@ -407,7 +394,7 @@ p {
 .card-detail {
   position: fixed;
   z-index: 100;
-  max-width: min(768px, calc(100vw - 1rem));
+  max-width: min(480px, calc(100vw - 1rem));
   padding: 0.65rem 0.75rem;
   border: 1px solid var(--line);
   border-radius: 0.65rem;

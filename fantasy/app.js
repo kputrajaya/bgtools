@@ -498,7 +498,7 @@ var playerCount = 2;
   function optimizeInputActions(signature) {
     const plan = prepareOptimization();
     if (!plan.totalCombos) {
-      return null;
+      return needsDiscardSelection() ? 'warning' : null;
     }
 
     if (plan.totalCombos > AUTO_OPTIMIZE_LIMIT) {
@@ -516,12 +516,24 @@ var playerCount = 2;
   }
 
   function showOptimizationToast(mode) {
-    els.toastTitle.textContent = 'Options optimized';
-    const hasNote = mode === 'beam';
-    els.toastNote.textContent = hasNote
-      ? 'Too many combos — true max not guaranteed.'
-      : '';
-    els.toastNote.hidden = !hasNote;
+    const warningOnly = mode === 'warning';
+    const notes = [];
+
+    if (needsDiscardSelection()) {
+      notes.push('Discards need to be selected.');
+    }
+    if (mode === 'beam') {
+      notes.push('Too many combos — true max not guaranteed.');
+    }
+
+    els.toastTitle.textContent = warningOnly ? notes[0] : 'Options optimized';
+    if (warningOnly) {
+      els.toastNote.textContent = '';
+      els.toastNote.hidden = true;
+    } else {
+      els.toastNote.textContent = notes.join(' ');
+      els.toastNote.hidden = !notes.length;
+    }
     clearTimeout(toastTimer);
     clearTimeout(toastHideTimer);
     toastTimer = null;
@@ -566,10 +578,6 @@ var playerCount = 2;
 
   function inlineAction(label, selectMarkup) {
     return `<label class="inline-action"><span class="action-label">${label}</span>${selectMarkup}</label>`;
-  }
-
-  function inlineHint(text) {
-    return `<span class="inline-hint">${escapeHtml(text)}</span>`;
   }
 
   function targetActionMarkup(card, choices, label, dataAttribute, placeholder, locked) {
@@ -665,10 +673,6 @@ var playerCount = 2;
     if (card.id === ANGEL) {
       return angelActionMarkup(card, selected, locked);
     }
-    if (card.referencesDiscardArea) {
-      return inlineHint('Read discards');
-    }
-
     return '';
   }
 
@@ -771,8 +775,17 @@ var playerCount = 2;
     els.cursedCategories.innerHTML = `<div class="pills" role="group" aria-label="Cursed items">${pills}</div>`;
   }
 
+  function hasDiscardReader() {
+    return selectedCards().some((card) => card.referencesDiscardArea);
+  }
+
+  function needsDiscardSelection() {
+    return discard.size() === 0 && hasDiscardReader();
+  }
+
   function renderDiscard() {
-    const enabled = els.expansions.value === 'suits' || els.expansions.value === 'both';
+    const withSuits = els.expansions.value === 'suits' || els.expansions.value === 'both';
+    const enabled = withSuits && hasDiscardReader();
 
     els.discardPanel.hidden = !enabled;
 

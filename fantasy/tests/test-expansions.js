@@ -19,6 +19,11 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   assert.equal(document.querySelectorAll('#categories .pill').length, 55, 'core set has 55 cards');
   assert.equal(document.getElementById('cursed-panel').hidden, true, 'cursed items hidden by default');
   assert.equal(document.getElementById('discard-panel').hidden, true, 'discard hidden by default');
+  assert.equal(
+    document.getElementById('discard-panel').nextElementSibling,
+    document.getElementById('cursed-panel'),
+    'discard panel sits above cursed items'
+  );
 
   setExpansion('both');
   assert.equal(document.querySelectorAll('#categories .pill').length, 70, 'both expansions show 70 regular cards');
@@ -28,7 +33,7 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   assert.ok(document.querySelector('#cursed-categories [data-card-id="CH24"]'), 'cursed item appears in its own panel');
   assert.equal(document.querySelector('#categories [data-card-id="CH24"]'), null, 'cursed item not in main cards');
   assert.equal(document.getElementById('cursed-panel').hidden, false, 'cursed panel appears with items expansion');
-  assert.equal(document.getElementById('discard-panel').hidden, false, 'discard appears with suits expansion');
+  assert.equal(document.getElementById('discard-panel').hidden, true, 'discard stays hidden until a reader is selected');
   assert.equal(count(), '0 / 8', 'suits expansion adds an eighth hand slot');
 
   // Genie needs the player count.
@@ -61,7 +66,10 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
 
   // Dark Queen reads the discard area.
   document.getElementById('reset').click();
+  assert.equal(document.getElementById('discard-panel').hidden, true, 'discard stays hidden without a reader');
   clickMain('CH11');
+  assert.equal(document.getElementById('discard-panel').hidden, false, 'discard appears with Dark Queen selected');
+  assert.equal(document.querySelectorAll('.inline-hint').length, 0, 'no Read discards chip is rendered');
   assert.equal(score(), '10', 'Dark Queen starts at base strength');
   clickDiscard('FR01');
   clickDiscard('CH17');
@@ -75,6 +83,17 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
     'moving a discarded card to hand removes it from discard'
   );
   assert.equal(score(), '34', 'Dark Queen + Mountain after handoff');
+
+  // Full hand with a discard reader and empty discard prompts the player.
+  document.getElementById('reset').click();
+  clickMain('CH11');
+  ['CH22', 'FR01', 'FR02', 'FR04', 'FR05', 'FR07', 'FR43'].forEach(clickMain);
+  assert.equal(count(), '8 / 8');
+  await waitForOptimization(dom);
+  assert.equal(document.getElementById('toast').hidden, false, 'discard warning toast appears');
+  assert.equal(document.getElementById('toast-title').textContent, 'Options optimized');
+  assert.equal(document.getElementById('toast-note').hidden, false, 'discard warning note appears');
+  assert.match(document.getElementById('toast-note').textContent, /Discards need to be selected/);
 
   // Ghoul reads wizard/leader/army/beast/undead discards.
   document.getElementById('reset').click();
@@ -139,7 +158,10 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   // Discard area is hard-capped at 30.
   setExpansion('suits');
   document.getElementById('reset').click();
-  const discardIds = [...document.querySelectorAll('#discard-categories .pill')].map((b) => b.dataset.cardId);
+  clickMain('CH11');
+  const discardIds = [...document.querySelectorAll('#discard-categories .pill')]
+    .map((b) => b.dataset.cardId)
+    .filter((id) => id !== 'CH11');
   for (const id of discardIds.slice(0, 30)) {
     clickDiscard(id);
   }
