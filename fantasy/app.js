@@ -795,6 +795,7 @@ var playerCount = 2;
     }
 
     window.cursedHoardSuits = withSuits;
+    els.playerCount.hidden = value === 'core';
     refreshDeckData();
   }
 
