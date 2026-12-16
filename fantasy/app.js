@@ -82,7 +82,6 @@ var playerCount = 2;
     discardCategories: document.getElementById('discard-categories'),
     discardCount: document.getElementById('discard-count'),
     expansions: document.getElementById('expansions'),
-    playerCount: document.getElementById('player-count'),
     score: document.getElementById('score'),
     count: document.getElementById('count'),
     reset: document.getElementById('reset'),
@@ -657,6 +656,20 @@ var playerCount = 2;
     return targetActionMarkup(card, choices, 'Protect', 'data-angel-card', 'Choose card…', locked);
   }
 
+  function playerCountActionMarkup() {
+    const current = Number(window.playerCount);
+    const options = [2, 3, 4, 5, 6]
+      .map((count) => `<option value="${count}"${count === current ? ' selected' : ''}>${count}P</option>`)
+      .join('');
+
+    return inlineAction(
+      'Players',
+      `<select data-player-count aria-label="Player count">
+        ${options}
+      </select>`
+    );
+  }
+
   function actionMarkup(card, baseCard, selected, locked) {
     if (card.id === 'FR51' || card.id === 'FR52' || card.id === 'CH22' || card.id === 'CH23') {
       return copyActionMarkup(card, baseCard, locked);
@@ -672,6 +685,9 @@ var playerCount = 2;
     }
     if (card.id === ANGEL) {
       return angelActionMarkup(card, selected, locked);
+    }
+    if (card.referencesPlayerCount) {
+      return playerCountActionMarkup();
     }
     return '';
   }
@@ -870,7 +886,6 @@ var playerCount = 2;
     }
 
     window.cursedHoardSuits = withSuits;
-    els.playerCount.hidden = value === 'core';
     refreshDeckData();
   }
 
@@ -893,7 +908,6 @@ var playerCount = 2;
       Number.isInteger(playerCountValue) && playerCountValue >= 2 && playerCountValue <= 6
         ? playerCountValue
         : DEFAULT_PLAYER_COUNT;
-    els.playerCount.value = String(window.playerCount);
 
     clearAllState();
 
@@ -1178,6 +1192,15 @@ var playerCount = 2;
       return;
     }
 
+    if ('playerCount' in select.dataset) {
+      const count = Number(select.value);
+      if (Number.isInteger(count) && count >= 2 && count <= 6) {
+        window.playerCount = count;
+        render();
+      }
+      return;
+    }
+
     const singleTargetAction = ['copyCard', 'doppelCard', 'islandCard', 'angelCard'].find(
       (key) => key in select.dataset
     );
@@ -1222,11 +1245,6 @@ var playerCount = 2;
 
   els.expansions.addEventListener('change', () => {
     setExpansions(els.expansions.value);
-  });
-
-  els.playerCount.addEventListener('change', () => {
-    window.playerCount = Number(els.playerCount.value);
-    render();
   });
 
   els.reset.addEventListener('click', () => {

@@ -73,7 +73,7 @@ function randomChoice(items) {
       if (!changed) break;
     }
 
-    const players = document.getElementById('player-count');
+    const players = document.querySelector('[data-player-count]');
     if (players) {
       players.value = String(randomChoice([2, 3, 4, 5, 6]));
       dispatch(dom, players, 'change');

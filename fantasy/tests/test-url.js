@@ -56,7 +56,7 @@ function startServer() {
   clickDiscard('FR01');
   clickDiscard('CH17');
 
-  const players = document.getElementById('player-count');
+  const players = document.querySelector('[data-player-count]');
   players.value = '3';
   dispatch(dom, players, 'change');
   await waitForOptimization(dom);
@@ -88,6 +88,7 @@ function startServer() {
   assert.equal(d2.getElementById('count').textContent, countBefore, 'hand count restored');
   assert.equal(d2.getElementById('expansions').value, 'both', 'expansions restored');
   assert.equal(dom2.window.playerCount, 3, 'player count restored');
+  assert.equal(d2.querySelector('[data-player-count]').value, '3', 'inline player count restored');
 
   const selectedCards = [...d2.querySelectorAll('#categories .pill.is-selected')].map((b) => b.dataset.cardId);
   assert.deepEqual(selectedCards.sort(), ['CH06', 'CH11', 'CH22', 'FR02', 'FR04', 'FR05', 'FR07', 'FR19', 'FR49']);

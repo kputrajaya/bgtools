@@ -13,6 +13,8 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   assert.equal(document.querySelectorAll('.pill').length, 55, '55 base cards shown');
   assert.equal(score(), '0');
   assert.equal(count(), '0 / 7');
+  assert.equal(document.getElementById('player-count'), null, 'no header player selector');
+  assert.equal(document.querySelector('[data-player-count]'), null, 'player count chip hidden when unneeded');
 
   pick('FR01', 'FR13', 'FR16');
   assert.equal(score(), '126', 'Mountain + Smoke + Wildfire scores 126');

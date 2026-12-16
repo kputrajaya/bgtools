@@ -37,16 +37,20 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   assert.equal(count(), '0 / 8', 'suits expansion adds an eighth hand slot');
 
   // Genie needs the player count.
+  assert.equal(document.getElementById('player-count'), null, 'header player selector removed');
+  assert.equal(document.querySelector('[data-player-count]'), null, 'player count chip hidden until needed');
   clickMain('CH06');
   assert.equal(score(), '-40', 'Genie scores -40 with default two players');
-  const players = document.getElementById('player-count');
-  assert.ok(players, 'Genie shows a player-count input');
+  const players = document.querySelector('[data-player-count]');
+  assert.ok(players, 'Genie shows an inline player-count chip');
+  assert.equal(players.disabled, false, 'player-count chip usable before full hand');
   players.value = '4';
   players.dispatchEvent(new Event('change', { bubbles: true }));
   assert.equal(score(), '-20', 'Genie scores -20 with four players');
 
   // Angel protects a card from blanking.
   document.getElementById('reset').click();
+  assert.equal(document.querySelector('[data-player-count]'), null, 'player count chip hides with Genie');
   clickMain('CH08');
   clickMain('FR16');
   clickMain('FR21');
@@ -119,12 +123,14 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
 
   // Spyglass reads player count.
   document.getElementById('reset').click();
+  assert.equal(document.querySelector('[data-player-count]'), null, 'player count chip hidden before Spyglass');
   clickCursed('CH24');
-  let spyPlayers = document.getElementById('player-count');
+  let spyPlayers = document.querySelector('[data-player-count]');
+  assert.ok(spyPlayers, 'Spyglass shows an inline player-count chip');
   spyPlayers.value = '4';
   spyPlayers.dispatchEvent(new Event('change', { bubbles: true }));
   assert.equal(score(), '-1', 'Spyglass scores -1 with four players');
-  spyPlayers = document.getElementById('player-count');
+  spyPlayers = document.querySelector('[data-player-count]');
   spyPlayers.value = '2';
   spyPlayers.dispatchEvent(new Event('change', { bubbles: true }));
   assert.equal(score(), '-10', 'Spyglass scores -10 with two players');
