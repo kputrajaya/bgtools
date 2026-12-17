@@ -2223,7 +2223,7 @@ var playerCount = 2;
   });
 
   els.reset.addEventListener('click', () => {
-    if (!window.confirm('Reset all selections and start a new game?')) {
+    if (!window.confirm('Reset selections and start a new game?')) {
       return;
     }
     clearAllState();
