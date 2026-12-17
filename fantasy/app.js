@@ -95,12 +95,13 @@ var playerCount = 2;
   }
 
   function syncModalInert() {
-    document.body.classList.toggle('modal-open', modalStack.length > 0);
+    const hasOpenModal = modalStack.length > 0;
+    document.body.classList.toggle('modal-open', hasOpenModal);
     for (const child of document.body.children) {
       if (child.tagName === 'SCRIPT') {
         continue;
       }
-      child.inert = !modalStack.includes(child);
+      child.inert = hasOpenModal && !modalStack.includes(child);
     }
   }
 
