@@ -213,13 +213,17 @@ p {
   border-radius: 999px;
   background: rgb(243 238 228 / 88%);
   font-style: normal;
+  line-height: 1.2;
 }
 
 .action-label {
+  display: inline-flex;
+  align-items: center;
   color: var(--muted);
   font-size: 0.68rem;
   font-weight: 650;
   letter-spacing: 0.02em;
+  line-height: 1.2;
 }
 
 .inline-action select {
