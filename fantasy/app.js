@@ -65,6 +65,60 @@ var playerCount = 2;
   ]);
   const collator = new Intl.Collator('en', { sensitivity: 'base' });
 
+  const modalStack = [];
+
+  function getFocusableElements(root) {
+    const selector = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+    return [...root.querySelectorAll(selector)].filter((element) => !element.disabled && !element.hidden);
+  }
+
+  function trapModalTab(event, root) {
+    if (event.key !== 'Tab') {
+      return;
+    }
+    const focusables = getFocusableElements(root);
+    if (!focusables.length) {
+      event.preventDefault();
+      return;
+    }
+    const active = root.activeElement || document.activeElement;
+    const index = focusables.indexOf(active);
+    if (event.shiftKey) {
+      if (index <= 0) {
+        event.preventDefault();
+        focusables[focusables.length - 1].focus();
+      }
+    } else if (index === -1 || index === focusables.length - 1) {
+      event.preventDefault();
+      focusables[0].focus();
+    }
+  }
+
+  function syncModalInert() {
+    document.body.classList.toggle('modal-open', modalStack.length > 0);
+    for (const child of document.body.children) {
+      if (child.tagName === 'SCRIPT') {
+        continue;
+      }
+      child.inert = !modalStack.includes(child);
+    }
+  }
+
+  function activateModal(element) {
+    if (!modalStack.includes(element)) {
+      modalStack.push(element);
+    }
+    syncModalInert();
+  }
+
+  function deactivateModal(element) {
+    const index = modalStack.indexOf(element);
+    if (index >= 0) {
+      modalStack.splice(index, 1);
+    }
+    syncModalInert();
+  }
+
   const DIALOG_STYLES = `
           :host {
             font-family: var(--sans, system-ui, sans-serif);
@@ -77,17 +131,18 @@ var playerCount = 2;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 1rem;
+            padding: var(--page-pad-x, 1rem);
             background: rgb(33 29 24 / 35%);
           }
           .backdrop[hidden] {
             display: none;
           }
           .panel {
-            width: min(22rem, 100%);
+            width: 100%;
+            max-width: 480px;
             padding: 1rem;
             border: 1px solid var(--line, #c9bda8);
-            border-radius: 0.85rem;
+            border-radius: var(--radius, 0.85rem);
             background: var(--panel, #fffdf8);
             box-shadow: 0 10px 30px rgb(48 38 22 / 20%);
           }
@@ -101,7 +156,7 @@ var playerCount = 2;
             display: flex;
             justify-content: flex-end;
             gap: 0.45rem;
-            margin-top: 0.75rem;
+            margin-top: 0.9rem;
           }
           button {
             height: 2.1rem;
@@ -115,10 +170,22 @@ var playerCount = 2;
             font-weight: 650;
             cursor: pointer;
           }
+          button:hover {
+            border-color: var(--accent, #a62f2f);
+            background: #fff;
+          }
           button[type="submit"] {
             border-color: var(--accent, #a62f2f);
             color: #fff;
             background: var(--accent, #a62f2f);
+          }
+          button[type="submit"]:hover {
+            border-color: var(--accent-dark, #7d2020);
+            background: var(--accent-dark, #7d2020);
+          }
+          button:focus-visible {
+            outline: 2px solid var(--accent, #a62f2f);
+            outline-offset: 2px;
           }
   `;
 
@@ -176,6 +243,8 @@ var playerCount = 2;
         if (event.key === 'Escape') {
           event.preventDefault();
           this.close(null);
+        } else if (event.key === 'Tab') {
+          trapModalTab(event, this.shadowRoot);
         }
       });
     }
@@ -184,6 +253,7 @@ var playerCount = 2;
       return new Promise((resolve) => {
         this.resolve = resolve;
         this.previousFocus = document.activeElement;
+        activateModal(this);
         this.input.value = '';
         this.backdrop.hidden = false;
         this.input.focus();
@@ -197,7 +267,12 @@ var playerCount = 2;
       const resolve = this.resolve;
       this.resolve = null;
       this.backdrop.hidden = true;
-      if (this.previousFocus && typeof this.previousFocus.focus === 'function') {
+      deactivateModal(this);
+      if (
+        this.previousFocus &&
+        typeof this.previousFocus.focus === 'function' &&
+        document.contains(this.previousFocus)
+      ) {
         this.previousFocus.focus({ preventScroll: true });
       }
       this.previousFocus = null;
@@ -240,6 +315,8 @@ var playerCount = 2;
         if (event.key === 'Escape') {
           event.preventDefault();
           this.close(false);
+        } else if (event.key === 'Tab') {
+          trapModalTab(event, this.shadowRoot);
         }
       });
     }
@@ -248,6 +325,7 @@ var playerCount = 2;
       return new Promise((resolve) => {
         this.resolve = resolve;
         this.previousFocus = document.activeElement;
+        activateModal(this);
         this.backdrop.hidden = false;
         this.cancel.focus();
       });
@@ -260,7 +338,12 @@ var playerCount = 2;
       const resolve = this.resolve;
       this.resolve = null;
       this.backdrop.hidden = true;
-      if (this.previousFocus && typeof this.previousFocus.focus === 'function') {
+      deactivateModal(this);
+      if (
+        this.previousFocus &&
+        typeof this.previousFocus.focus === 'function' &&
+        document.contains(this.previousFocus)
+      ) {
         this.previousFocus.focus({ preventScroll: true });
       }
       this.previousFocus = null;
@@ -334,7 +417,6 @@ var playerCount = 2;
     settings: document.getElementById('settings'),
     settingsDialog: document.getElementById('settings-dialog'),
     settingsClose: document.getElementById('settings-close'),
-    playerSetting: document.getElementById('player-setting'),
     playerCount: document.getElementById('player-count'),
     score: document.getElementById('score'),
     count: document.getElementById('count'),
@@ -1458,12 +1540,11 @@ var playerCount = 2;
     } = options;
 
     const selectedClass = isSelected ? ' is-selected' : '';
-    const pointsText =
-      points !== undefined && Number.isFinite(points)
-        ? `<span class="pill-points">${points}</span>`
-        : '';
-    const pointsLabel =
-      points !== undefined && Number.isFinite(points) ? `, ${points} points` : '';
+    const showPoints = points === '…' || (typeof points === 'number' && Number.isFinite(points));
+    const pointsText = showPoints
+      ? `<span class="pill-points">${points === '…' ? '…' : points}</span>`
+      : '';
+    const pointsLabel = showPoints && points !== '…' ? `, ${points} points` : '';
 
     return `
       <button
@@ -1481,7 +1562,7 @@ var playerCount = 2;
     `;
   }
 
-  function handCardMarkup(card, selectedMap, handCards, locked, showActions) {
+  function handCardMarkup(card, selectedMap, handCards, locked, showActions, loading) {
     const selectedCard = selectedMap.get(card.id);
     const isSelected = Boolean(selectedCard);
     const canAdd = isSelected || hand._canAdd(card);
@@ -1489,7 +1570,7 @@ var playerCount = 2;
     const button = pillMarkup(card, {
       isSelected,
       canAdd,
-      points: isSelected ? selectedCard.points() : undefined,
+      points: isSelected ? (loading ? '…' : selectedCard.points()) : undefined,
     });
     const action = isSelected ? actionMarkup(selectedCard, card, handCards, locked, showActions) : '';
 
@@ -1512,14 +1593,14 @@ var playerCount = 2;
     `;
   }
 
-  function renderCatalog(selected, handCards, locked, showActions) {
+  function renderCatalog(selected, handCards, locked, showActions, loading) {
     const selectedMap = new Map(selected.map((card) => [card.id, card]));
 
     els.categories.innerHTML = regularSuits
       .map((suit) => {
         const pills = regularCardsBySuit
           .get(suit)
-          .map((card) => handCardMarkup(card, selectedMap, handCards, locked, showActions))
+          .map((card) => handCardMarkup(card, selectedMap, handCards, locked, showActions, loading))
           .join('');
 
         return categoryMarkup(suit, pills, 'catalog');
@@ -1527,7 +1608,7 @@ var playerCount = 2;
       .join('');
   }
 
-  function renderCursedItems(selected, handCards, locked, showActions) {
+  function renderCursedItems(selected, handCards, locked, showActions, loading) {
     const enabled = els.expansions.value === 'items' || els.expansions.value === 'both';
 
     els.cursedPanel.hidden = !enabled;
@@ -1543,7 +1624,7 @@ var playerCount = 2;
     els.cursedCount.textContent = String(selectedItems.length);
 
     const pills = itemCards
-      .map((card) => handCardMarkup(card, selectedMap, handCards, locked, showActions))
+      .map((card) => handCardMarkup(card, selectedMap, handCards, locked, showActions, loading))
       .join('');
 
     els.cursedCategories.innerHTML = `<div class="pills" role="group" aria-label="Cursed items">${pills}</div>`;
@@ -1809,9 +1890,9 @@ var playerCount = 2;
     if (mode !== 'core') {
       const modeCode = mode === 'items' ? 'i' : mode === 'suits' ? 's' : 'a';
       params.push(`m=${modeCode}`);
-      if (Number(window.playerCount) !== DEFAULT_PLAYER_COUNT) {
-        params.push(`p=${Number(window.playerCount)}`);
-      }
+    }
+    if (Number(window.playerCount) !== DEFAULT_PLAYER_COUNT) {
+      params.push(`p=${Number(window.playerCount)}`);
     }
 
     if (handCards.length) {
@@ -2004,19 +2085,22 @@ var playerCount = 2;
     ].join('|');
   }
 
-  function refreshSelectedPoints(selected) {
+  function refreshSelectedPoints(selected, loading = false) {
     for (const card of selected) {
       const container = card.cursedItem ? els.cursedCategories : els.categories;
       const pill = container.querySelector(`[data-card-id="${card.id}"]`);
       if (!pill) {
         continue;
       }
-      const points = card.points();
+      const points = loading ? '…' : card.points();
       const badge = pill.querySelector('.pill-points');
       if (badge) {
         badge.textContent = String(points);
       }
-      pill.setAttribute('aria-label', `Remove ${card.name}, ${points} points`);
+      pill.setAttribute(
+        'aria-label',
+        loading ? `Remove ${card.name}` : `Remove ${card.name}, ${points} points`
+      );
     }
   }
 
@@ -2083,11 +2167,11 @@ var playerCount = 2;
     const structureKey = renderStructureKey();
     if (structureKey !== lastRenderStructure) {
       lastRenderStructure = structureKey;
-      renderCatalog(selected, handCards, inputsLocked, isFull);
-      renderCursedItems(selected, handCards, inputsLocked, isFull);
+      renderCatalog(selected, handCards, inputsLocked, isFull, optimizing);
+      renderCursedItems(selected, handCards, inputsLocked, isFull, optimizing);
       renderDiscard();
     } else {
-      refreshSelectedPoints(selected);
+      refreshSelectedPoints(selected, optimizing);
       refreshActionControls(selected, handCards, inputsLocked, isFull);
     }
 
@@ -2266,19 +2350,43 @@ var playerCount = 2;
     }
   });
 
+  let settingsPreviousFocus = null;
+
   const openSettings = () => {
+    if (!els.settingsDialog.hidden) {
+      return;
+    }
     hideCardDetail();
+    settingsPreviousFocus = document.activeElement;
+    activateModal(els.settingsDialog);
     els.settingsDialog.hidden = false;
     els.settingsClose.focus({ preventScroll: true });
   };
   const closeSettings = () => {
+    if (els.settingsDialog.hidden) {
+      return;
+    }
     els.settingsDialog.hidden = true;
+    deactivateModal(els.settingsDialog);
+    if (
+      settingsPreviousFocus &&
+      typeof settingsPreviousFocus.focus === 'function' &&
+      document.contains(settingsPreviousFocus)
+    ) {
+      settingsPreviousFocus.focus({ preventScroll: true });
+    }
+    settingsPreviousFocus = null;
   };
   els.settings.addEventListener('click', openSettings);
   els.settingsClose.addEventListener('click', closeSettings);
   els.settingsDialog.addEventListener('pointerdown', (event) => {
     if (event.target === els.settingsDialog) {
       closeSettings();
+    }
+  });
+  els.settingsDialog.addEventListener('keydown', (event) => {
+    if (event.key === 'Tab') {
+      trapModalTab(event, els.settingsDialog);
     }
   });
 

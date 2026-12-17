@@ -61,6 +61,10 @@ p {
   margin: 0;
 }
 
+.modal-open {
+  overflow: hidden;
+}
+
 .topbar {
   position: sticky;
   z-index: 20;
@@ -504,10 +508,6 @@ p {
 
 .settings-panel > .setting-row:first-child {
   margin-top: 0;
-}
-
-.setting-row[hidden] {
-  display: none;
 }
 
 .setting-label {
