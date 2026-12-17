@@ -123,6 +123,10 @@ p {
   text-align: center;
 }
 
+.score-count:empty {
+  visibility: hidden;
+}
+
 .score-count {
   height: auto;
   min-width: 2.2rem;
