@@ -98,9 +98,9 @@ var playerCount = 2;
           }
           h2 {
             margin: 0 0 0.65rem;
-            font-size: 0.88rem;
-            font-weight: 400;
-            line-height: 1.35;
+            font-size: 0.78rem;
+            font-weight: 600;
+            line-height: 1.5;
           }
           input {
             box-sizing: border-box;
