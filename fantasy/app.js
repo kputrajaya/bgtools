@@ -18,7 +18,7 @@ var playerCount = 2;
   const MAX_DISCARD_SIZE = 30;
   const AUTO_OPTIMIZE_LIMIT = 5000;
   const AUTO_ASYNC_THRESHOLD = 500;
-  const AUTO_CHUNK_SIZE = 100;
+  const AUTO_CHUNK_BUDGET_MS = 8;
   const BEAM_WIDTH = 50;
   const DETAIL_DELAY = 500;
   const TOAST_DURATION = 4000;
@@ -347,6 +347,45 @@ var playerCount = 2;
     els.score.classList.toggle('is-negative', score < 0);
   }
 
+  const scheduleYield = (() => {
+    if (typeof MessageChannel === 'undefined') {
+      return (callback) => {
+        const id = setTimeout(callback, 0);
+        return {
+          cancel() {
+            clearTimeout(id);
+          },
+        };
+      };
+    }
+
+    const channel = new MessageChannel();
+    const queue = [];
+    channel.port1.onmessage = () => {
+      const job = queue.shift();
+      if (job && !job.cancelled) {
+        job.callback();
+      }
+    };
+
+    return (callback) => {
+      const job = { cancelled: false, callback };
+      queue.push(job);
+      channel.port2.postMessage(null);
+      return {
+        cancel() {
+          job.cancelled = true;
+        },
+      };
+    };
+  })();
+
+  function nowMs() {
+    return window.performance && typeof window.performance.now === 'function'
+      ? window.performance.now()
+      : Date.now();
+  }
+
   function syncTopbarHeight() {
     if (els.topbar) {
       const height = els.topbar.getBoundingClientRect().height;
@@ -373,7 +412,9 @@ var playerCount = 2;
 
   function cancelOptimization() {
     if (activeOptimization) {
-      clearTimeout(activeOptimization.timer);
+      if (activeOptimization.timer) {
+        activeOptimization.timer.cancel();
+      }
       activeOptimization = null;
     }
     optimizing = false;
@@ -526,7 +567,8 @@ var playerCount = 2;
         return;
       }
 
-      for (let count = 0; count < AUTO_CHUNK_SIZE; count += 1) {
+      const start = nowMs();
+      while (nowMs() - start < AUTO_CHUNK_BUDGET_MS) {
         const next = iterator.next();
         if (next.done) {
           finish();
@@ -539,12 +581,12 @@ var playerCount = 2;
         }
       }
 
-      activeOptimization.timer = setTimeout(processChunk, 0);
+      activeOptimization.timer = scheduleYield(processChunk);
     };
 
     activeOptimization = { signature, timer: null };
     optimizing = true;
-    activeOptimization.timer = setTimeout(processChunk, 0);
+    activeOptimization.timer = scheduleYield(processChunk);
   }
 
   function startBeamOptimization(plan, signature) {
@@ -609,8 +651,8 @@ var playerCount = 2;
         return;
       }
 
-      let processed = 0;
-      while (processed < AUTO_CHUNK_SIZE) {
+      const start = nowMs();
+      while (nowMs() - start < AUTO_CHUNK_BUDGET_MS) {
         if (prefixIndex >= beam.length) {
           if (finishEntry()) {
             return;
@@ -636,7 +678,6 @@ var playerCount = 2;
         }
 
         candidates.push({ combo, score: evaluateCombo(entries, combo) });
-        processed += 1;
         optionIndex += 1;
         if (optionIndex >= prefixOptions.length) {
           optionIndex = 0;
@@ -653,12 +694,12 @@ var playerCount = 2;
         return;
       }
 
-      activeOptimization.timer = setTimeout(processChunk, 0);
+      activeOptimization.timer = scheduleYield(processChunk);
     };
 
     activeOptimization = { signature, timer: null };
     optimizing = true;
-    activeOptimization.timer = setTimeout(processChunk, 0);
+    activeOptimization.timer = scheduleYield(processChunk);
   }
 
   function optimizeInputActions(signature) {
