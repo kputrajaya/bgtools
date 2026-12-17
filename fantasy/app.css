@@ -553,11 +553,10 @@ p {
   z-index: 200;
   max-width: min(320px, calc(100vw - 1.5rem));
   padding: 0.6rem 0.8rem;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: 0.7rem;
-  color: var(--ink);
-  background: var(--panel);
-  box-shadow: 0 10px 30px rgb(48 38 22 / 18%);
+  color: var(--muted);
+  background: rgb(33 29 24 / 8%);
   font-size: 0.74rem;
   font-style: normal;
   line-height: 1.35;
@@ -579,7 +578,7 @@ p {
 .toast-title,
 .toast-note {
   margin: 0;
-  color: var(--ink);
+  color: inherit;
   font-size: inherit;
   font-weight: 400;
   font-style: normal;
