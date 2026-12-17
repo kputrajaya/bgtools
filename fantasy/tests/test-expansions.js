@@ -334,7 +334,7 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   assert.equal(document.getElementById('toast').hidden, false, 'beam optimization toast appears');
   assert.equal(document.getElementById('toast-title').textContent, 'Options optimized');
   assert.equal(document.getElementById('toast-note').hidden, false, 'beam optimization shows heuristic note');
-  assert.equal(document.getElementById('toast-note').textContent, 'Too many combos to find true max.');
+  assert.equal(document.getElementById('toast-note').textContent, 'Too many combos — true max not guaranteed.');
   clickMain('FR01');
   assert.equal(document.getElementById('toast').hidden, true, 'state change hides stale toast');
   assert.equal(document.getElementById('toast').classList.contains('is-visible'), false, 'stale toast fade class removed');
