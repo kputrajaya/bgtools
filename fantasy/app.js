@@ -2152,7 +2152,7 @@ var playerCount = 2;
   });
 
   els.reset.addEventListener('click', () => {
-    if (!window.confirm('Reset the hand, cursed items, and discard area?')) {
+    if (!window.confirm('Reset all selections and start a new game?')) {
       return;
     }
     clearAllState();
