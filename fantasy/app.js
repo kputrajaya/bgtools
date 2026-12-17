@@ -190,8 +190,11 @@ var playerCount = 2;
             background: var(--accent-dark, #7d2020);
           }
           button:focus-visible {
-            outline: 2px solid var(--accent, #a62f2f);
-            outline-offset: 2px;
+            outline: none;
+            border-color: var(--accent, #a62f2f);
+          }
+          button[type="submit"]:focus-visible {
+            border-color: var(--accent-dark, #7d2020);
           }
   `;
 
