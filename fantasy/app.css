@@ -141,8 +141,9 @@ p {
 }
 
 .setting-select {
+  width: 50%;
   height: 2.1rem;
-  min-width: 7.5rem;
+  min-width: 0;
   padding: 0 1.55rem 0 0.8rem;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -474,7 +475,7 @@ p {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1rem;
+  padding: var(--page-pad-x);
   background: rgb(33 29 24 / 35%);
 }
 
@@ -483,7 +484,8 @@ p {
 }
 
 .settings-panel {
-  width: min(22rem, 100%);
+  width: 100%;
+  max-width: 480px;
   padding: 1rem;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -603,7 +605,6 @@ p {
   }
 
   .setting-select {
-    min-width: 6.5rem;
     padding: 0 1.4rem 0 0.65rem;
     background-position: right 0.3rem center;
     font-size: 0.7rem;
