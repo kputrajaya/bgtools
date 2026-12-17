@@ -41,10 +41,10 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
   assert.equal(count(), '0 / 8', 'suits expansion adds an eighth hand slot');
 
   // Genie needs the player count.
-  assert.equal(document.getElementById('player-setting').hidden, true, 'player setting hidden until needed');
+  assert.equal(document.getElementById('player-setting').hidden, false, 'player setting always visible');
   clickMain('CH06');
   assert.equal(score(), '-40', 'Genie scores -40 with default two players');
-  assert.equal(document.getElementById('player-setting').hidden, false, 'Genie shows player setting');
+  assert.equal(document.getElementById('player-setting').hidden, false, 'Genie keeps player setting visible');
   document.getElementById('settings').click();
   const players = document.querySelector('[data-player-count]');
   assert.ok(players, 'Settings has player-count select');
@@ -63,7 +63,7 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
 
   // Angel protects a card from blanking.
   resetKeepingMode();
-  assert.equal(document.getElementById('player-setting').hidden, true, 'player setting hides with Genie');
+  assert.equal(document.getElementById('player-setting').hidden, false, 'player setting stays visible after reset');
   clickMain('CH08');
   clickMain('FR16');
   clickMain('FR21');
@@ -135,9 +135,9 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
 
   // Spyglass reads player count.
   resetKeepingMode();
-  assert.equal(document.getElementById('player-setting').hidden, true, 'player setting hidden before Spyglass');
+  assert.equal(document.getElementById('player-setting').hidden, false, 'player setting stays visible before Spyglass');
   clickCursed('CH24');
-  assert.equal(document.getElementById('player-setting').hidden, false, 'Spyglass shows player setting');
+  assert.equal(document.getElementById('player-setting').hidden, false, 'Spyglass keeps player setting visible');
   let spyPlayers = document.querySelector('[data-player-count]');
   assert.ok(spyPlayers, 'Spyglass exposes player-count select');
   spyPlayers.value = '4';

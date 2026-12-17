@@ -1978,8 +1978,6 @@ var playerCount = 2;
   }
 
   function updateSettings() {
-    const needsPlayerCount = allSelectedCards().some((card) => card.referencesPlayerCount);
-    els.playerSetting.hidden = !needsPlayerCount;
     els.playerCount.value = String(window.playerCount);
   }
 
