@@ -214,8 +214,8 @@ var playerCount = 2;
             font-variant-numeric: tabular-nums;
           }
           input:focus {
-            outline: 2px solid var(--accent, #a62f2f);
-            outline-offset: 1px;
+            outline: none;
+            border-color: var(--accent, #a62f2f);
           }
         </style>
         <div class="backdrop" id="backdrop" hidden>
