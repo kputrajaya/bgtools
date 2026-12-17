@@ -1248,7 +1248,7 @@ var playerCount = 2;
     const notes = [];
 
     if (mode === 'beam') {
-      notes.push('Too many combos — true max not guaranteed.');
+      notes.push('Too many combos, max not guaranteed.');
     }
     if (needsDiscardSelection()) {
       notes.push('Discard area still empty.');

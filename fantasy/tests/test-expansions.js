@@ -331,7 +331,7 @@ const { loadAppFromFile, waitForOptimization, submitCodes, confirmReset } = requ
   assert.equal(document.getElementById('toast-note').hidden, false, 'beam optimization shows notes');
   assert.equal(
     document.getElementById('toast-note').textContent,
-    'Too many combos — true max not guaranteed.\nDiscard area still empty.\nEnsure correct player count.',
+    'Too many combos, max not guaranteed.\nDiscard area still empty.\nEnsure correct player count.',
     'toast notes follow beam, discard, player count order'
   );
   clickMain('CH06');
