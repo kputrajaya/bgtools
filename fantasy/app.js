@@ -1251,7 +1251,7 @@ var playerCount = 2;
       notes.push('Too many combos — true max not guaranteed.');
     }
     if (needsDiscardSelection()) {
-      notes.push('Discard area is still empty.');
+      notes.push('Discard area still empty.');
     }
     if (needsPlayerCountNote()) {
       notes.push('Ensure correct player count.');

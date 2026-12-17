@@ -112,7 +112,7 @@ const { loadAppFromFile, waitForOptimization, submitCodes, confirmReset } = requ
   assert.equal(document.getElementById('toast').hidden, false, 'discard warning toast appears');
   assert.equal(document.getElementById('toast-title').textContent, 'Options optimized.');
   assert.equal(document.getElementById('toast-note').hidden, false, 'discard warning note appears');
-  assert.match(document.getElementById('toast-note').textContent, /Discard area is still empty\./);
+  assert.match(document.getElementById('toast-note').textContent, /Discard area still empty\./);
 
   // Ghoul reads wizard/leader/army/beast/undead discards.
   await resetKeepingMode();
@@ -331,7 +331,7 @@ const { loadAppFromFile, waitForOptimization, submitCodes, confirmReset } = requ
   assert.equal(document.getElementById('toast-note').hidden, false, 'beam optimization shows notes');
   assert.equal(
     document.getElementById('toast-note').textContent,
-    'Too many combos — true max not guaranteed.\nDiscard area is still empty.\nEnsure correct player count.',
+    'Too many combos — true max not guaranteed.\nDiscard area still empty.\nEnsure correct player count.',
     'toast notes follow beam, discard, player count order'
   );
   clickMain('CH06');
