@@ -10,6 +10,7 @@
   --accent-dark: #7d2020;
   --radius: 0.85rem;
   --shadow: 0 1px 2px rgb(48 38 22 / 6%), 0 8px 24px rgb(48 38 22 / 5%);
+  --modal-shadow: 0 10px 30px rgb(48 38 22 / 20%);
   --pill-py: 0.28rem;
   --pill-px: 0.68rem;
   --pill-min-height: 1.8rem;
@@ -505,7 +506,7 @@ p {
   border-radius: var(--radius);
   color: var(--ink);
   background: var(--panel);
-  box-shadow: 0 10px 30px rgb(48 38 22 / 20%);
+  box-shadow: var(--modal-shadow);
 }
 
 .setting-row {
@@ -569,6 +570,7 @@ p {
   border-radius: 1.05rem;
   color: var(--muted);
   background: var(--bg);
+  box-shadow: var(--modal-shadow);
   font-size: 0.74rem;
   font-style: normal;
   line-height: 1.35;
