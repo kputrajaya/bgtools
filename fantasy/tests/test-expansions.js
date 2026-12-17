@@ -41,13 +41,14 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
   assert.equal(count(), '0 / 8', 'suits expansion adds an eighth hand slot');
 
   // Genie needs the player count.
-  assert.equal(document.getElementById('player-count'), null, 'header player selector removed');
-  assert.equal(document.querySelector('[data-player-count]'), null, 'player count chip hidden until needed');
+  assert.equal(document.getElementById('player-setting').hidden, true, 'player setting hidden until needed');
   clickMain('CH06');
   assert.equal(score(), '-40', 'Genie scores -40 with default two players');
+  assert.equal(document.getElementById('player-setting').hidden, false, 'Genie shows player setting');
+  document.getElementById('settings').click();
   const players = document.querySelector('[data-player-count]');
-  assert.ok(players, 'Genie shows an inline player-count chip');
-  assert.equal(players.disabled, false, 'player-count chip usable before full hand');
+  assert.ok(players, 'Settings has player-count select');
+  assert.equal(players.disabled, false, 'player-count select usable before full hand');
   assert.deepEqual([...players.options].map((option) => option.textContent), ['2', '3', '4', '5', '6']);
   players.focus();
   players.value = '4';
@@ -58,10 +59,11 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
     'player-count select keeps focus after rerender'
   );
   assert.equal(score(), '-20', 'Genie scores -20 with four players');
+  document.getElementById('settings-close').click();
 
   // Angel protects a card from blanking.
   resetKeepingMode();
-  assert.equal(document.querySelector('[data-player-count]'), null, 'player count chip hides with Genie');
+  assert.equal(document.getElementById('player-setting').hidden, true, 'player setting hides with Genie');
   clickMain('CH08');
   clickMain('FR16');
   clickMain('FR21');
@@ -133,10 +135,11 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
 
   // Spyglass reads player count.
   resetKeepingMode();
-  assert.equal(document.querySelector('[data-player-count]'), null, 'player count chip hidden before Spyglass');
+  assert.equal(document.getElementById('player-setting').hidden, true, 'player setting hidden before Spyglass');
   clickCursed('CH24');
+  assert.equal(document.getElementById('player-setting').hidden, false, 'Spyglass shows player setting');
   let spyPlayers = document.querySelector('[data-player-count]');
-  assert.ok(spyPlayers, 'Spyglass shows an inline player-count chip');
+  assert.ok(spyPlayers, 'Spyglass exposes player-count select');
   spyPlayers.value = '4';
   spyPlayers.dispatchEvent(new Event('change', { bubbles: true }));
   assert.equal(score(), '-1', 'Spyglass scores -1 with four players');
@@ -152,7 +155,7 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
   assert.equal(document.getElementById('expansions').value, 'both', 'Codes switches to needed expansion modes');
   assert.ok(document.querySelector('#categories [data-card-id="CH06"].is-selected'), 'Genie selected after mode switch');
   assert.ok(document.querySelector('#cursed-categories [data-card-id="CH24"].is-selected'), 'Spyglass selected after mode switch');
-  assert.equal(document.querySelectorAll('[data-player-count]').length, 2, 'both player-count cards get chips');
+  assert.equal(document.querySelectorAll('[data-player-count]').length, 1, 'single player-count setting shared');
 
   // Input mixing Suits and Cursed Items switches to All.
   resetKeepingMode();

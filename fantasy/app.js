@@ -262,6 +262,11 @@ var playerCount = 2;
     discardCategories: document.getElementById('discard-categories'),
     discardCount: document.getElementById('discard-count'),
     expansions: document.getElementById('expansions'),
+    settings: document.getElementById('settings'),
+    settingsDialog: document.getElementById('settings-dialog'),
+    settingsClose: document.getElementById('settings-close'),
+    playerSetting: document.getElementById('player-setting'),
+    playerCount: document.getElementById('player-count'),
     score: document.getElementById('score'),
     count: document.getElementById('count'),
     codes: document.getElementById('codes'),
@@ -1353,25 +1358,7 @@ var playerCount = 2;
     return targetActionMarkup(card, choices, 'Protect', 'data-angel-card', 'Choose card…', locked);
   }
 
-  function playerCountActionMarkup(card) {
-    const current = Number(window.playerCount);
-    const options = [2, 3, 4, 5, 6]
-      .map((count) => `<option value="${count}"${count === current ? ' selected' : ''}>${count}</option>`)
-      .join('');
-
-    return inlineAction(
-      'Players',
-      `<select data-player-count data-player-count-card="${card.id}" aria-label="Player count">
-        ${options}
-      </select>`,
-      card.id
-    );
-  }
-
   function actionMarkup(card, baseCard, selected, locked, showActions) {
-    if (card.referencesPlayerCount) {
-      return playerCountActionMarkup(card);
-    }
     if (!showActions) {
       return '';
     }
@@ -1703,6 +1690,9 @@ var playerCount = 2;
       Number.isInteger(playerCountValue) && playerCountValue >= 2 && playerCountValue <= 6
         ? playerCountValue
         : DEFAULT_PLAYER_COUNT;
+    if (els.playerCount) {
+      els.playerCount.value = String(window.playerCount);
+    }
 
     clearAllState();
 
@@ -1987,6 +1977,12 @@ var playerCount = 2;
     }
   }
 
+  function updateSettings() {
+    const needsPlayerCount = allSelectedCards().some((card) => card.referencesPlayerCount);
+    els.playerSetting.hidden = !needsPlayerCount;
+    els.playerCount.value = String(window.playerCount);
+  }
+
   function render() {
     trimOverfullHand();
     const focusState = captureFocusState();
@@ -2012,6 +2008,7 @@ var playerCount = 2;
     const handCards = selectedCards();
 
     normalizeBookDraft(handCards);
+    updateSettings();
     updateHeader(score, optimizing);
 
     const structureKey = renderStructureKey();
@@ -2190,6 +2187,30 @@ var playerCount = 2;
 
   els.expansions.addEventListener('change', () => {
     setExpansions(els.expansions.value);
+  });
+
+  els.playerCount.addEventListener('change', () => {
+    const count = Number(els.playerCount.value);
+    if (Number.isInteger(count) && count >= 2 && count <= 6) {
+      window.playerCount = count;
+      render();
+    }
+  });
+
+  const openSettings = () => {
+    hideCardDetail();
+    els.settingsDialog.hidden = false;
+    els.settingsClose.focus({ preventScroll: true });
+  };
+  const closeSettings = () => {
+    els.settingsDialog.hidden = true;
+  };
+  els.settings.addEventListener('click', openSettings);
+  els.settingsClose.addEventListener('click', closeSettings);
+  els.settingsDialog.addEventListener('pointerdown', (event) => {
+    if (event.target === els.settingsDialog) {
+      closeSettings();
+    }
   });
 
   els.codes.addEventListener('click', async () => {
@@ -2381,6 +2402,9 @@ var playerCount = 2;
       clearPressTimer();
       clearHoverTimer();
       hideCardDetail();
+      if (!els.settingsDialog.hidden) {
+        closeSettings();
+      }
     }
   });
 

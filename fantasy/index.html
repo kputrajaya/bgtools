@@ -8,7 +8,7 @@
     <link rel="icon" href="/favicon-16.png" sizes="16x16" />
     <link rel="icon" href="/favicon-32.png" sizes="32x32" />
     <link rel="icon" href="/favicon-96.png" sizes="96x96" />
-    <link rel="stylesheet" href="app.css?v=134" />
+    <link rel="stylesheet" href="app.css?v=135" />
   </head>
   <body>
     <header class="topbar">
@@ -18,12 +18,7 @@
           <span class="score-count" id="count">…</span>
         </div>
 
-        <select class="expansion-select" id="expansions" aria-label="Expansions" title="Cursed Hoard expansions">
-          <option value="core">Base</option>
-          <option value="suits">Suits</option>
-          <option value="items">Items</option>
-          <option value="both">All</option>
-        </select>
+        <button class="settings" id="settings" type="button">Settings</button>
 
         <button class="codes" id="codes" type="button">Add</button>
 
@@ -57,12 +52,40 @@
       <div class="toast-note" id="toast-note"></div>
     </div>
 
+    <div class="modal-backdrop" id="settings-dialog" hidden>
+      <div class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <h2 class="settings-title" id="settings-title">Settings</h2>
+        <label class="setting-row" for="expansions">
+          <span class="setting-label">Mode</span>
+          <select class="setting-select" id="expansions" aria-label="Expansions" title="Cursed Hoard expansions">
+            <option value="core">Base</option>
+            <option value="suits">Suits</option>
+            <option value="items">Items</option>
+            <option value="both">All</option>
+          </select>
+        </label>
+        <label class="setting-row" id="player-setting" for="player-count" hidden>
+          <span class="setting-label">Players</span>
+          <select class="setting-select" id="player-count" data-player-count aria-label="Player count" title="Player count">
+            <option value="2" selected>2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+          </select>
+        </label>
+        <div class="settings-actions">
+          <button class="settings-close" id="settings-close" type="button">Done</button>
+        </div>
+      </div>
+    </div>
+
     <cards-input-dialog id="cards-input-dialog"></cards-input-dialog>
 
-    <script src="engine/deck.js?v=134"></script>
-    <script src="engine/discard.js?v=134"></script>
-    <script src="engine/hand.js?v=134"></script>
-    <script src="card-details.js?v=134"></script>
-    <script src="app.js?v=134"></script>
+    <script src="engine/deck.js?v=135"></script>
+    <script src="engine/discard.js?v=135"></script>
+    <script src="engine/hand.js?v=135"></script>
+    <script src="card-details.js?v=135"></script>
+    <script src="app.js?v=135"></script>
   </body>
 </html>
