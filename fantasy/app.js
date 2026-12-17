@@ -309,7 +309,7 @@ var playerCount = 2;
       const relatedSuits = card.card.relatedSuits;
       const allowed = sortedRegularCards.filter((candidate) => relatedSuits.includes(candidate.suit));
       const keptIds = [];
-      const genericCounts = new Map();
+      const genericCounts = new Set();
 
       for (const candidate of allowed) {
         if (requirements.referencedNames.has(candidate.name)) {
@@ -319,10 +319,9 @@ var playerCount = 2;
         if (requirements.handNames.has(candidate.name)) {
           continue;
         }
-        const genericCount = genericCounts.get(candidate.suit) || 0;
-        if (genericCount < 2) {
+        if (!genericCounts.has(candidate.suit)) {
           keptIds.push(candidate.id);
-          genericCounts.set(candidate.suit, genericCount + 1);
+          genericCounts.add(candidate.suit);
         }
       }
 
