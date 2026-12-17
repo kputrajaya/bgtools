@@ -1254,10 +1254,10 @@ var playerCount = 2;
       notes.push('Discard area is still empty.');
     }
     if (needsPlayerCountNote()) {
-      notes.push('Ensure player count is correctly set.');
+      notes.push('Ensure correct player count.');
     }
 
-    els.toastTitle.textContent = 'Options optimized';
+    els.toastTitle.textContent = 'Options optimized.';
     els.toastNote.textContent = notes.join('\n');
     els.toastNote.hidden = !notes.length;
     clearTimeout(toastTimer);

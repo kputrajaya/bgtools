@@ -68,7 +68,7 @@ const { loadAppFromFile, waitForOptimization, openCodesDialog, submitCodes, canc
   assert.notEqual(doppelSelect.value, '', 'auto-optimizer selected a copy target');
   assert.equal(document.getElementById('toast').hidden, false, 'optimization toast appears');
   assert.equal(document.getElementById('toast').classList.contains('is-visible'), true, 'toast fades in');
-  assert.equal(document.getElementById('toast-title').textContent, 'Options optimized');
+  assert.equal(document.getElementById('toast-title').textContent, 'Options optimized.');
   assert.equal(document.getElementById('toast-note').hidden, true, 'exact optimization has no heuristic note');
 
   // Manual override is respected while hand stays unchanged.

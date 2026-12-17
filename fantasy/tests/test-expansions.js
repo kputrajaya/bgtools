@@ -61,8 +61,8 @@ const { loadAppFromFile, waitForOptimization, submitCodes, confirmReset } = requ
   ['FR01', 'FR02', 'FR04', 'FR05', 'FR07', 'FR10', 'FR11', 'FR12'].forEach(clickMain);
   assert.equal(count(), '9 / 9', 'Genie hand is full');
   assert.equal(document.getElementById('toast').hidden, false, 'player count toast appears after completion');
-  assert.equal(document.getElementById('toast-title').textContent, 'Options optimized');
-  assert.equal(document.getElementById('toast-note').textContent, 'Ensure player count is correctly set.');
+  assert.equal(document.getElementById('toast-title').textContent, 'Options optimized.');
+  assert.equal(document.getElementById('toast-note').textContent, 'Ensure correct player count.');
 
   // Angel protects a card from blanking.
   await resetKeepingMode();
@@ -110,7 +110,7 @@ const { loadAppFromFile, waitForOptimization, submitCodes, confirmReset } = requ
   assert.equal(count(), '8 / 8');
   await waitForOptimization(dom);
   assert.equal(document.getElementById('toast').hidden, false, 'discard warning toast appears');
-  assert.equal(document.getElementById('toast-title').textContent, 'Options optimized');
+  assert.equal(document.getElementById('toast-title').textContent, 'Options optimized.');
   assert.equal(document.getElementById('toast-note').hidden, false, 'discard warning note appears');
   assert.match(document.getElementById('toast-note').textContent, /Discard area is still empty\./);
 
@@ -327,11 +327,11 @@ const { loadAppFromFile, waitForOptimization, submitCodes, confirmReset } = requ
   assert.ok(Number.isFinite(Number(score())), 'large search produces finite score');
   assert.equal(document.querySelectorAll('#categories select:disabled').length, 0, 'inputs unlocked after beam fallback');
   assert.equal(document.getElementById('toast').hidden, false, 'beam optimization toast appears');
-  assert.equal(document.getElementById('toast-title').textContent, 'Options optimized');
+  assert.equal(document.getElementById('toast-title').textContent, 'Options optimized.');
   assert.equal(document.getElementById('toast-note').hidden, false, 'beam optimization shows notes');
   assert.equal(
     document.getElementById('toast-note').textContent,
-    'Too many combos — true max not guaranteed.\nDiscard area is still empty.\nEnsure player count is correctly set.',
+    'Too many combos — true max not guaranteed.\nDiscard area is still empty.\nEnsure correct player count.',
     'toast notes follow beam, discard, player count order'
   );
   clickMain('CH06');
