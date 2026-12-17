@@ -515,17 +515,6 @@ p {
   font-weight: 600;
 }
 
-.setting-note {
-  margin: 0.35rem 0 0;
-  color: var(--muted);
-  font-size: 0.7rem;
-  line-height: 1.4;
-}
-
-.setting-note[hidden] {
-  display: none;
-}
-
 .settings-actions {
   display: flex;
   justify-content: flex-end;
@@ -583,15 +572,17 @@ p {
   display: none;
 }
 
-.toast-title {
+.toast-title,
+.toast-note {
+  margin: 0;
+  color: var(--ink);
+  font-size: inherit;
   font-weight: 400;
+  font-style: normal;
+  line-height: inherit;
 }
 
 .toast-note {
-  margin-top: 0.15rem;
-  color: var(--ink);
-  font-size: 0.68rem;
-  font-style: normal;
   white-space: pre-line;
 }
 

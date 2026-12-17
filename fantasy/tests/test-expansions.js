@@ -43,8 +43,6 @@ const { loadAppFromFile, waitForOptimization, submitCodes, confirmReset } = requ
   clickMain('CH06');
   assert.equal(score(), '-40', 'Genie scores -40 with default two players');
   assert.equal(document.getElementById('player-setting').hidden, false, 'Genie keeps player setting visible');
-  assert.equal(document.getElementById('player-note').hidden, false, 'Genie shows player count note');
-  assert.equal(document.getElementById('player-note').textContent, 'Ensure player count is correctly set.');
   document.getElementById('settings').click();
   const players = document.querySelector('[data-player-count]');
   assert.ok(players, 'Settings has player-count select');
@@ -60,11 +58,15 @@ const { loadAppFromFile, waitForOptimization, submitCodes, confirmReset } = requ
   );
   assert.equal(score(), '-20', 'Genie scores -20 with four players');
   document.getElementById('settings-close').click();
+  ['FR01', 'FR02', 'FR04', 'FR05', 'FR07', 'FR10', 'FR11', 'FR12'].forEach(clickMain);
+  assert.equal(count(), '9 / 9', 'Genie hand is full');
+  assert.equal(document.getElementById('toast').hidden, false, 'player count toast appears after completion');
+  assert.equal(document.getElementById('toast-title').textContent, 'Options optimized');
+  assert.equal(document.getElementById('toast-note').textContent, 'Ensure player count is correctly set.');
 
   // Angel protects a card from blanking.
   await resetKeepingMode();
   assert.equal(document.getElementById('player-setting').hidden, false, 'player setting stays visible after reset');
-  assert.equal(document.getElementById('player-note').hidden, true, 'player count note hides with Genie');
   clickMain('CH08');
   clickMain('FR16');
   clickMain('FR21');
@@ -139,7 +141,6 @@ const { loadAppFromFile, waitForOptimization, submitCodes, confirmReset } = requ
   assert.equal(document.getElementById('player-setting').hidden, false, 'player setting stays visible before Spyglass');
   clickCursed('CH24');
   assert.equal(document.getElementById('player-setting').hidden, false, 'Spyglass keeps player setting visible');
-  assert.equal(document.getElementById('player-note').hidden, false, 'Spyglass shows player count note');
   let spyPlayers = document.querySelector('[data-player-count]');
   assert.ok(spyPlayers, 'Spyglass exposes player-count select');
   spyPlayers.value = '4';
@@ -318,8 +319,8 @@ const { loadAppFromFile, waitForOptimization, submitCodes, confirmReset } = requ
   // >5,000-combo fallback: chunked beam search completes.
   setExpansion('both');
   await resetKeepingMode();
-  ['CH22', 'CH23', 'FR53', 'FR49', 'FR09', 'CH08', 'FR01', 'FR02'].forEach(clickMain);
-  assert.equal(count(), '8 / 8');
+  ['CH22', 'CH23', 'FR53', 'FR49', 'FR09', 'CH08', 'CH06', 'CH11', 'FR01'].forEach(clickMain);
+  assert.equal(count(), '9 / 9');
   assert.equal(document.body.classList.contains('is-optimizing'), true, 'beam fallback runs async');
   await waitForOptimization(dom, 30000);
   assert.equal(document.body.classList.contains('is-optimizing'), false, 'beam fallback completes');
@@ -327,9 +328,13 @@ const { loadAppFromFile, waitForOptimization, submitCodes, confirmReset } = requ
   assert.equal(document.querySelectorAll('#categories select:disabled').length, 0, 'inputs unlocked after beam fallback');
   assert.equal(document.getElementById('toast').hidden, false, 'beam optimization toast appears');
   assert.equal(document.getElementById('toast-title').textContent, 'Options optimized');
-  assert.equal(document.getElementById('toast-note').hidden, false, 'beam optimization shows heuristic note');
-  assert.equal(document.getElementById('toast-note').textContent, 'Too many combos — true max not guaranteed.');
-  clickMain('FR01');
+  assert.equal(document.getElementById('toast-note').hidden, false, 'beam optimization shows notes');
+  assert.equal(
+    document.getElementById('toast-note').textContent,
+    'Too many combos — true max not guaranteed.\nDiscard area is still empty.\nEnsure player count is correctly set.',
+    'toast notes follow beam, discard, player count order'
+  );
+  clickMain('CH06');
   assert.equal(document.getElementById('toast').hidden, true, 'state change hides stale toast');
   assert.equal(document.getElementById('toast').classList.contains('is-visible'), false, 'stale toast fade class removed');
 

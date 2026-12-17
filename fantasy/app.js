@@ -20,7 +20,7 @@ var playerCount = 2;
   const AUTO_CHUNK_BUDGET_MS = 8;
   const BEAM_WIDTH = 100;
   const DETAIL_DELAY = 500;
-  const TOAST_DURATION = 4000;
+  const TOAST_DURATION = 5000;
   const TOAST_FADE_MS = 200;
   const INPUT_ACTION_IDS = new Set(['FR51', 'FR52', 'CH22', 'CH23', 'FR53', 'FR09', 'FR49', 'CH08']);
   const PHYSICAL_CARD_IDS = [
@@ -336,7 +336,6 @@ var playerCount = 2;
     settingsClose: document.getElementById('settings-close'),
     playerSetting: document.getElementById('player-setting'),
     playerCount: document.getElementById('player-count'),
-    playerNote: document.getElementById('player-note'),
     score: document.getElementById('score'),
     count: document.getElementById('count'),
     codes: document.getElementById('codes'),
@@ -1236,7 +1235,7 @@ var playerCount = 2;
   function optimizeInputActions(signature) {
     const plan = pruneOptimizationOptions();
     if (!plan.entries.length) {
-      return needsDiscardSelection() ? 'warning' : null;
+      return needsDiscardSelection() || needsPlayerCountNote() ? 'warning' : null;
     }
 
     finalizeOptimizationPaths(plan);
@@ -1246,7 +1245,6 @@ var playerCount = 2;
   }
 
   function showOptimizationToast(mode) {
-    const warningOnly = mode === 'warning';
     const notes = [];
 
     if (mode === 'beam') {
@@ -1255,15 +1253,13 @@ var playerCount = 2;
     if (needsDiscardSelection()) {
       notes.push('Discard area is still empty.');
     }
-
-    els.toastTitle.textContent = warningOnly ? notes[0] : 'Options optimized';
-    if (warningOnly) {
-      els.toastNote.textContent = '';
-      els.toastNote.hidden = true;
-    } else {
-      els.toastNote.textContent = notes.join('\n');
-      els.toastNote.hidden = !notes.length;
+    if (needsPlayerCountNote()) {
+      notes.push('Ensure player count is correctly set.');
     }
+
+    els.toastTitle.textContent = 'Options optimized';
+    els.toastNote.textContent = notes.join('\n');
+    els.toastNote.hidden = !notes.length;
     clearTimeout(toastTimer);
     clearTimeout(toastHideTimer);
     toastTimer = null;
@@ -1559,6 +1555,10 @@ var playerCount = 2;
 
   function needsDiscardSelection() {
     return discard.size() === 0 && hasDiscardReader();
+  }
+
+  function needsPlayerCountNote() {
+    return allSelectedCards().some((card) => card.referencesPlayerCount);
   }
 
   function renderDiscard() {
@@ -2050,8 +2050,6 @@ var playerCount = 2;
 
   function updateSettings() {
     els.playerCount.value = String(window.playerCount);
-    const needsPlayerCount = allSelectedCards().some((card) => card.referencesPlayerCount);
-    els.playerNote.hidden = !needsPlayerCount;
   }
 
   function render() {
