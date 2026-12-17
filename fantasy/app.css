@@ -314,7 +314,7 @@ p {
   display: inline-flex;
   align-items: center;
   height: var(--pill-min-height);
-  padding: var(--pill-py) 0.45rem;
+  padding: var(--pill-py) 0.5rem;
   border: 1px solid var(--line);
   border-radius: 999px;
   color: var(--ink);
@@ -570,7 +570,7 @@ p {
   border: var(--modal-border);
   border-radius: 1.05rem;
   color: var(--muted);
-  background: var(--bg);
+  background: var(--panel);
   box-shadow: var(--modal-shadow);
   font-size: 0.74rem;
   font-style: normal;
