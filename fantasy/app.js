@@ -214,9 +214,9 @@ var playerCount = 2;
           }
         </style>
         <div class="backdrop" id="backdrop" hidden>
-          <form class="panel" id="form" role="dialog" aria-modal="true" aria-labelledby="title">
+          <form class="panel" id="form" role="dialog" aria-modal="true" aria-labelledby="title" autocomplete="off">
             <h2 id="title">Input card numbers, split by spaces or symbols:</h2>
-            <input id="input" type="tel" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-labelledby="title" />
+            <input id="input" name="hand-codes" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Hand codes" aria-describedby="title" />
             <div class="actions">
               <button type="button" id="cancel">Cancel</button>
               <button type="submit" id="submit">Add</button>
