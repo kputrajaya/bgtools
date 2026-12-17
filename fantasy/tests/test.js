@@ -174,7 +174,7 @@ const { loadAppFromFile, waitForOptimization, openCodesDialog, submitCodes, canc
   // Add dialog loads a hand from bottom card numbers separated by symbols.
   document.getElementById('reset').click();
   const dialogRoot = await openCodesDialog(dom);
-  assert.equal(dialogRoot.getElementById('title').textContent, 'Input card numbers, separated by spaces or symbols:');
+  assert.equal(dialogRoot.getElementById('title').textContent, 'Input card numbers, split by spaces or symbols:');
   assert.equal(dialogRoot.getElementById('input').type, 'tel');
   assert.equal(dialogRoot.getElementById('input').inputMode, 'numeric');
   assert.equal(document.getElementById('codes').textContent, 'Add');
