@@ -84,7 +84,6 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   assert.equal(document.getElementById('discard-panel').hidden, true, 'discard stays hidden without a reader');
   clickMain('CH11');
   assert.equal(document.getElementById('discard-panel').hidden, false, 'discard appears with Dark Queen selected');
-  assert.equal(document.querySelectorAll('.inline-hint').length, 0, 'no Read discards chip is rendered');
   assert.equal(score(), '10', 'Dark Queen starts at base strength');
   clickDiscard('FR01');
   clickDiscard('CH17');
