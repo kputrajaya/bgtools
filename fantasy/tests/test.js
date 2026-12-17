@@ -18,7 +18,7 @@ const { loadAppFromFile, waitForOptimization, openCodesDialog, submitCodes, canc
   assert.equal(document.getElementById('player-setting').hidden, false, 'player setting always visible');
   assert.deepEqual(
     [...document.getElementById('expansions').options].map((option) => option.textContent),
-    ['Base', 'Extra Suits', 'Cursed Items', 'All'],
+    ['Base game', 'Extra suits', 'Cursed items', 'All expansions'],
     'mode option labels'
   );
   assert.ok(document.getElementById('expansions').closest('#settings-dialog'), 'mode selector lives in settings');
