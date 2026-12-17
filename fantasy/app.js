@@ -19,7 +19,7 @@ var playerCount = 2;
   const AUTO_OPTIMIZE_LIMIT = 5000;
   const AUTO_ASYNC_THRESHOLD = 500;
   const AUTO_CHUNK_SIZE = 100;
-  const BEAM_WIDTH = 25;
+  const BEAM_WIDTH = 50;
   const DETAIL_DELAY = 500;
   const TOAST_DURATION = 4000;
   const TOAST_FADE_MS = 200;
@@ -54,6 +54,16 @@ var playerCount = 2;
     FR51: 'CH22',
     FR52: 'CH23',
   };
+  const BEAM_TIE_ORDER = new Map([
+    ['FR53', 0],
+    ['FR52', 1],
+    ['CH23', 2],
+    ['FR51', 3],
+    ['CH22', 4],
+    ['FR49', 5],
+    ['CH08', 6],
+    ['FR09', 7],
+  ]);
   const collator = new Intl.Collator('en', { sensitivity: 'base' });
 
   const SUIT_LABEL = {
@@ -537,7 +547,19 @@ var playerCount = 2;
     activeOptimization.timer = setTimeout(processChunk, 0);
   }
 
-  function startBeamOptimization({ entries, handCards }, signature) {
+  function startBeamOptimization(plan, signature) {
+    const { handCards } = plan;
+    const entries = plan.entries
+      .filter((entry) => entry.id !== 'FR09')
+      .sort(
+        (a, b) =>
+          b.options.length - a.options.length ||
+          (BEAM_TIE_ORDER.get(a.id) ?? 99) - (BEAM_TIE_ORDER.get(b.id) ?? 99)
+      );
+    const islandEntry = plan.entries.find((entry) => entry.id === 'FR09');
+    if (islandEntry) {
+      entries.push(islandEntry);
+    }
     if (!entries.length) {
       return;
     }
