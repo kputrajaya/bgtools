@@ -566,7 +566,7 @@ p {
   max-width: min(320px, calc(100vw - 1.5rem));
   padding: 0.6rem 0.8rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: 1.05rem;
   color: var(--muted);
   background: #e2ddd4;
   font-size: 0.74rem;
