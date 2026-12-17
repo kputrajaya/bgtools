@@ -85,10 +85,16 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   bookCard = document.querySelector('[data-book-card]');
   assert.equal(bookCard.disabled, false, 'Book inputs enabled at full hand');
   assert.notEqual(bookCard.value, '', 'Book auto-selected a target');
+  const bookPillBefore = document.querySelector('#categories [data-card-id="FR49"]');
   bookCard.focus();
   bookCard.value = 'FR19';
   bookCard.dispatchEvent(new Event('change', { bubbles: true }));
   assert.equal(document.activeElement, document.querySelector('[data-book-card]'), 'Book target keeps focus after rerender');
+  assert.equal(
+    document.querySelector('#categories [data-card-id="FR49"]'),
+    bookPillBefore,
+    'manual action change preserves pill DOM'
+  );
   const bookSuit = document.querySelector('[data-book-suit]');
   assert.equal(
     [...bookSuit.options].some((option) => option.value === 'flame'),

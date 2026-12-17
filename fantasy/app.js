@@ -17,9 +17,9 @@ var playerCount = 2;
   const DEFAULT_PLAYER_COUNT = 2;
   const MAX_DISCARD_SIZE = 30;
   const AUTO_OPTIMIZE_LIMIT = 5000;
-  const AUTO_ASYNC_THRESHOLD = 1000;
+  const AUTO_ASYNC_THRESHOLD = 500;
   const AUTO_CHUNK_SIZE = 100;
-  const BEAM_WIDTH = 30;
+  const BEAM_WIDTH = 25;
   const DETAIL_DELAY = 500;
   const TOAST_DURATION = 4000;
   const TOAST_FADE_MS = 200;
@@ -117,6 +117,7 @@ var playerCount = 2;
     codes: document.getElementById('codes'),
     reset: document.getElementById('reset'),
     topbar: document.querySelector('.topbar'),
+    page: document.querySelector('.page'),
     toast: document.getElementById('toast'),
     toastTitle: document.getElementById('toast-title'),
     toastNote: document.getElementById('toast-note'),
@@ -128,6 +129,7 @@ var playerCount = 2;
   let toastTimer = null;
   let toastHideTimer = null;
   let detailHoverPill = null;
+  let lastRenderStructure = null;
   let bookDraft = { cardId: '', suit: '' };
 
   const HTML_ESCAPES = {
@@ -375,8 +377,97 @@ var playerCount = 2;
       .filter((card) => INPUT_ACTION_IDS.has(card.id))
       .map((card) => ({ id: card.id, options: inputActionOptions(card, handCards) }));
 
+    const islandIndex = entries.findIndex((entry) => entry.id === 'FR09');
+    if (islandIndex >= 0) {
+      entries.push(...entries.splice(islandIndex, 1));
+    }
+
     const totalCombos = entries.reduce((total, entry) => total * entry.options.length, 1);
-    return { entries: entries.length ? entries : [], totalCombos: entries.length ? totalCombos : 0 };
+    return {
+      entries: entries.length ? entries : [],
+      handCards,
+      totalCombos: entries.length ? totalCombos : 0,
+    };
+  }
+
+  function effectiveSuitWithActions(candidate, actionById, handCards) {
+    let suit = candidate.card ? candidate.card.suit : candidate.suit;
+
+    if (['FR51', 'FR52', 'CH22', 'CH23'].includes(candidate.id)) {
+      const action = actionById.get(candidate.id);
+      if (Array.isArray(action) && action[0]) {
+        const target = byId.get(action[0]);
+        if (target) {
+          suit = target.suit;
+        }
+      }
+    } else if (candidate.id === 'FR53') {
+      const action = actionById.get('FR53');
+      if (Array.isArray(action) && action[0]) {
+        const target = handCards.find((other) => other.id === action[0]);
+        if (target) {
+          suit = target.card ? target.card.suit : target.suit;
+        }
+      }
+    }
+
+    const bookAction = actionById.get(BOOK_OF_CHANGES);
+    if (
+      Array.isArray(bookAction) &&
+      bookAction[0] === candidate.id &&
+      bookAction[1]
+    ) {
+      suit = bookAction[1];
+    }
+
+    return suit;
+  }
+
+  function islandOptionsForCombo(entries, combo, handCards) {
+    const actionById = new Map();
+    for (let i = 0; i < entries.length; i += 1) {
+      if (entries[i].id !== 'FR09') {
+        actionById.set(entries[i].id, combo[i]);
+      }
+    }
+
+    const targets = handCards.filter((candidate) => {
+      if (candidate.id === 'FR09' || candidate.id === BOOK_OF_CHANGES) {
+        return false;
+      }
+      if (candidate.id === 'FR55') {
+        return true;
+      }
+      const suit = effectiveSuitWithActions(candidate, actionById, handCards);
+      return suit === 'flood' || suit === 'flame';
+    });
+
+    return [undefined, ...targets.map((candidate) => [candidate.id])];
+  }
+
+  function optionsForEntry(entries, index, combo, handCards) {
+    if (entries[index].id === 'FR09') {
+      return islandOptionsForCombo(entries, combo, handCards);
+    }
+    return entries[index].options;
+  }
+
+  function* enumerateCombos(entries, handCards) {
+    const combo = new Array(entries.length);
+
+    function* search(index) {
+      if (index === entries.length) {
+        yield combo.slice();
+        return;
+      }
+      const options = optionsForEntry(entries, index, combo, handCards);
+      for (const option of options) {
+        combo[index] = option;
+        yield* search(index + 1);
+      }
+    }
+
+    yield* search(0);
   }
 
   function evaluateCombo(entries, combo) {
@@ -392,51 +483,25 @@ var playerCount = 2;
     }
   }
 
-  function runSyncExhaustiveOptimization({ entries, totalCombos }) {
+  function runSyncExhaustiveOptimization({ entries, handCards }) {
     let bestCombo = null;
     let bestScore = -Infinity;
-    const combo = new Array(entries.length);
 
-    const search = (index) => {
-      if (index === entries.length) {
-        const score = evaluateCombo(entries, combo);
-        if (score > bestScore) {
-          bestScore = score;
-          bestCombo = combo.slice();
-        }
-        return;
+    for (const combo of enumerateCombos(entries, handCards)) {
+      const score = evaluateCombo(entries, combo);
+      if (score > bestScore) {
+        bestScore = score;
+        bestCombo = combo;
       }
-      for (const option of entries[index].options) {
-        combo[index] = option;
-        search(index + 1);
-      }
-    };
+    }
 
-    search(0);
     applyBestCombo(entries, bestCombo);
   }
 
-  function startAsyncOptimization({ entries, totalCombos }, signature) {
-    const counters = new Array(entries.length).fill(0);
-    const combo = entries.map((entry) => entry.options[0]);
-    let evaluated = 0;
+  function startAsyncOptimization({ entries, handCards }, signature) {
+    const iterator = enumerateCombos(entries, handCards);
     let bestScore = -Infinity;
-    let bestCombo = combo.slice();
-
-    const advance = () => {
-      for (let i = entries.length - 1; i >= 0; i -= 1) {
-        counters[i] += 1;
-        if (counters[i] < entries[i].options.length) {
-          for (let j = i; j < entries.length; j += 1) {
-            combo[j] = entries[j].options[counters[j]];
-          }
-          return true;
-        }
-        counters[i] = 0;
-        combo[i] = entries[i].options[0];
-      }
-      return false;
-    };
+    let bestCombo = null;
 
     const finish = () => {
       activeOptimization = null;
@@ -451,20 +516,17 @@ var playerCount = 2;
         return;
       }
 
-      let more = true;
-      for (let count = 0; count < AUTO_CHUNK_SIZE && more; count += 1) {
-        const score = evaluateCombo(entries, combo);
-        evaluated += 1;
+      for (let count = 0; count < AUTO_CHUNK_SIZE; count += 1) {
+        const next = iterator.next();
+        if (next.done) {
+          finish();
+          return;
+        }
+        const score = evaluateCombo(entries, next.value);
         if (score > bestScore) {
           bestScore = score;
-          bestCombo = combo.slice();
+          bestCombo = next.value;
         }
-        more = advance();
-      }
-
-      if (!more || evaluated >= totalCombos) {
-        finish();
-        return;
       }
 
       activeOptimization.timer = setTimeout(processChunk, 0);
@@ -475,7 +537,7 @@ var playerCount = 2;
     activeOptimization.timer = setTimeout(processChunk, 0);
   }
 
-  function startBeamOptimization(entries, signature) {
+  function startBeamOptimization({ entries, handCards }, signature) {
     if (!entries.length) {
       return;
     }
@@ -485,6 +547,7 @@ var playerCount = 2;
     let index = 0;
     let prefixIndex = 0;
     let optionIndex = 0;
+    let prefixOptions = null;
     let candidates = [];
 
     const finishWithBeam = () => {
@@ -530,11 +593,20 @@ var playerCount = 2;
           if (finishEntry()) {
             return;
           }
+          prefixOptions = null;
           continue;
         }
 
         const prefix = beam[prefixIndex];
-        const option = entries[index].options[optionIndex];
+        if (!prefixOptions) {
+          const comboForOptions = new Array(totalEntries).fill(undefined);
+          for (let i = 0; i < prefix.length; i += 1) {
+            comboForOptions[i] = prefix[i];
+          }
+          prefixOptions = optionsForEntry(entries, index, comboForOptions, handCards);
+        }
+
+        const option = prefixOptions[optionIndex];
         const partial = prefix.concat([option]);
         const combo = new Array(totalEntries).fill(undefined);
         for (let i = 0; i < partial.length; i += 1) {
@@ -544,9 +616,10 @@ var playerCount = 2;
         candidates.push({ combo, score: evaluateCombo(entries, combo) });
         processed += 1;
         optionIndex += 1;
-        if (optionIndex >= entries[index].options.length) {
+        if (optionIndex >= prefixOptions.length) {
           optionIndex = 0;
           prefixIndex += 1;
+          prefixOptions = null;
         }
       }
 
@@ -573,7 +646,7 @@ var playerCount = 2;
     }
 
     if (plan.totalCombos > AUTO_OPTIMIZE_LIMIT) {
-      startBeamOptimization(plan.entries, signature);
+      startBeamOptimization(plan, signature);
       return null;
     }
 
@@ -647,8 +720,9 @@ var playerCount = 2;
     return sortedRegularCards.filter((card) => ids.has(card.id));
   }
 
-  function inlineAction(label, selectMarkup) {
-    return `<label class="inline-action"><span class="action-label">${label}</span>${selectMarkup}</label>`;
+  function inlineAction(label, selectMarkup, cardId) {
+    const actionFor = cardId ? ` data-action-for="${cardId}"` : '';
+    return `<label class="inline-action"${actionFor}><span class="action-label">${label}</span>${selectMarkup}</label>`;
   }
 
   function targetActionMarkup(card, choices, label, dataAttribute, placeholder, locked) {
@@ -659,7 +733,8 @@ var playerCount = 2;
       `<select ${dataAttribute}="${card.id}"${locked ? ' disabled' : ''}>
         <option value="">${placeholder}</option>
         ${optionsMarkup(choices, currentId)}
-      </select>`
+      </select>`,
+      card.id
     );
   }
 
@@ -753,7 +828,7 @@ var playerCount = 2;
     </select>`;
 
     return `
-      <span class="inline-action book-action">
+      <span class="inline-action book-action" data-action-for="${card.id}">
         <label class="action-label" for="book-card-select">Change</label>
         ${targetSelect}
         <label class="action-label" for="book-suit-select">to</label>
@@ -778,7 +853,8 @@ var playerCount = 2;
       'Players',
       `<select data-player-count data-player-count-card="${card.id}" aria-label="Player count">
         ${options}
-      </select>`
+      </select>`,
+      card.id
     );
   }
 
@@ -1323,7 +1399,8 @@ var playerCount = 2;
 
     const popupRect = els.cardDetail.getBoundingClientRect();
     const pillRect = pill.getBoundingClientRect();
-    const margin = 8;
+    const pageStyle = els.page ? window.getComputedStyle(els.page) : null;
+    const margin = pageStyle ? parseFloat(pageStyle.paddingLeft) || 8 : 8;
     const gap = 4;
 
     let left = pillRect.left + pillRect.width / 2 - popupRect.width / 2;
@@ -1337,6 +1414,59 @@ var playerCount = 2;
 
     els.cardDetail.style.left = `${left}px`;
     els.cardDetail.style.top = `${top}px`;
+  }
+
+  function renderStructureKey() {
+    return [
+      els.expansions.value,
+      hand.cards().map((card) => card.id).join(','),
+      hand.faceDownCursedItems().map((card) => card.id).join(','),
+      discard.cards().map((card) => card.id).join(','),
+    ].join('|');
+  }
+
+  function refreshSelectedPoints(selected) {
+    for (const card of selected) {
+      const container = card.cursedItem ? els.cursedCategories : els.categories;
+      const pill = container.querySelector(`[data-card-id="${card.id}"]`);
+      if (!pill) {
+        continue;
+      }
+      const points = card.points();
+      const badge = pill.querySelector('.pill-points');
+      if (badge) {
+        badge.textContent = String(points);
+      }
+      pill.setAttribute('aria-label', `Remove ${card.name}, ${points} points`);
+    }
+  }
+
+  function refreshActionControls(selected, handCards, locked) {
+    for (const card of selected) {
+      const baseCard = byId.get(card.id);
+      if (!baseCard) {
+        continue;
+      }
+      const container = card.cursedItem ? els.cursedCategories : els.categories;
+      const oldAction = container.querySelector(`[data-action-for="${card.id}"]`);
+      const markup = actionMarkup(card, baseCard, handCards, locked);
+
+      if (markup) {
+        const template = document.createElement('div');
+        template.innerHTML = markup.trim();
+        const newAction = template.firstElementChild;
+        if (oldAction) {
+          oldAction.replaceWith(newAction);
+        } else {
+          const pill = container.querySelector(`[data-card-id="${card.id}"]`);
+          if (pill) {
+            pill.insertAdjacentElement('afterend', newAction);
+          }
+        }
+      } else if (oldAction) {
+        oldAction.remove();
+      }
+    }
   }
 
   function render() {
@@ -1365,9 +1495,18 @@ var playerCount = 2;
 
     normalizeBookDraft(handCards);
     updateHeader(score);
-    renderCatalog(selected, handCards, inputsLocked);
-    renderCursedItems(selected, handCards, inputsLocked);
-    renderDiscard();
+
+    const structureKey = renderStructureKey();
+    if (structureKey !== lastRenderStructure) {
+      lastRenderStructure = structureKey;
+      renderCatalog(selected, handCards, inputsLocked);
+      renderCursedItems(selected, handCards, inputsLocked);
+      renderDiscard();
+    } else {
+      refreshSelectedPoints(selected);
+      refreshActionControls(selected, handCards, inputsLocked);
+    }
+
     fitInlineSelects();
     restoreFocusState(focusState);
     document.body.classList.toggle('is-optimizing', optimizing);
@@ -1385,6 +1524,7 @@ var playerCount = 2;
     hand.clear();
     discard.clear();
     resetBookDraft();
+    lastRenderStructure = null;
   }
 
   function addCardSelection(cardId) {
