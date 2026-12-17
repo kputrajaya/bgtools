@@ -142,7 +142,7 @@ var playerCount = 2;
             width: 100%;
             max-width: 480px;
             padding: 1rem;
-            border: 1px solid var(--line, #c9bda8);
+            border: var(--modal-border, 1px solid var(--line, #c9bda8));
             border-radius: var(--radius, 0.85rem);
             background: var(--panel, #fffdf8);
             box-shadow: var(--modal-shadow, 0 10px 30px rgb(48 38 22 / 20%));

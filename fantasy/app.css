@@ -11,6 +11,7 @@
   --radius: 0.85rem;
   --shadow: 0 1px 2px rgb(48 38 22 / 6%), 0 8px 24px rgb(48 38 22 / 5%);
   --modal-shadow: 0 10px 30px rgb(48 38 22 / 20%);
+  --modal-border: 1px solid var(--line);
   --pill-py: 0.28rem;
   --pill-px: 0.68rem;
   --pill-min-height: 1.8rem;
@@ -313,7 +314,7 @@ p {
   display: inline-flex;
   align-items: center;
   height: var(--pill-min-height);
-  padding: var(--pill-py) calc(var(--pill-py) + 0.1rem);
+  padding: var(--pill-py) 0.45rem;
   border: 1px solid var(--line);
   border-radius: 999px;
   color: var(--ink);
@@ -502,7 +503,7 @@ p {
   width: 100%;
   max-width: 480px;
   padding: 1rem;
-  border: 1px solid var(--line);
+  border: var(--modal-border);
   border-radius: var(--radius);
   color: var(--ink);
   background: var(--panel);
@@ -566,7 +567,7 @@ p {
   z-index: 200;
   max-width: min(320px, calc(100vw - 1.5rem));
   padding: 0.6rem 0.8rem;
-  border: 0;
+  border: var(--modal-border);
   border-radius: 1.05rem;
   color: var(--muted);
   background: var(--bg);
