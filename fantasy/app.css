@@ -312,7 +312,7 @@ p {
   display: inline-flex;
   align-items: center;
   height: var(--pill-min-height);
-  padding: var(--pill-py) var(--pill-px);
+  padding: var(--pill-py);
   border: 1px solid var(--line);
   border-radius: 999px;
   color: var(--ink);
