@@ -266,17 +266,16 @@ var playerCount = 2;
   }
 
   function analyzeHandRequirements(handCards) {
-    const relevantNames = new Set();
+    const handNames = new Set();
     const referencedNames = new Set();
     const requiredSuits = new Set();
     const allNames = regularCards.map((card) => card.name);
 
     for (const card of handCards) {
-      relevantNames.add(card.name);
+      handNames.add(card.name);
       const definition = card.card || {};
       for (const name of definition.relatedCards || []) {
         referencedNames.add(name);
-        relevantNames.add(name);
       }
       if (!['FR51', 'FR52', 'CH22', 'CH23'].includes(card.id)) {
         const suits = definition.relatedSuits || [];
@@ -297,13 +296,12 @@ var playerCount = 2;
           }
           if (sources.some((source) => source.includes(`'${name}'`) || source.includes(`"${name}"`))) {
             referencedNames.add(name);
-            relevantNames.add(name);
           }
         }
       }
     }
 
-    return { relevantNames, referencedNames, requiredSuits };
+    return { handNames, referencedNames, requiredSuits };
   }
 
   function inputActionOptions(card, handCards, requirements) {
@@ -314,8 +312,11 @@ var playerCount = 2;
       const genericCounts = new Map();
 
       for (const candidate of allowed) {
-        if (requirements.relevantNames.has(candidate.name)) {
+        if (requirements.referencedNames.has(candidate.name)) {
           keptIds.push(candidate.id);
+          continue;
+        }
+        if (requirements.handNames.has(candidate.name)) {
           continue;
         }
         const genericCount = genericCounts.get(candidate.suit) || 0;
