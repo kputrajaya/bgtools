@@ -122,7 +122,7 @@ p {
 .score-count {
   height: auto;
   min-width: 2.2rem;
-  padding: 0.08rem 0.38rem;
+  padding: 0.16rem 0.4rem;
   border: 0;
   border-radius: 999px;
   color: var(--muted);
