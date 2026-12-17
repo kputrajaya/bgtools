@@ -432,6 +432,7 @@ var playerCount = 2;
   };
 
   let lastAutoSignature = null;
+  let setupPending = false;
   let activeOptimization = null;
   let optimizing = false;
   let toastTimer = null;
@@ -1317,7 +1318,7 @@ var playerCount = 2;
   function optimizeInputActions(signature) {
     const plan = pruneOptimizationOptions();
     if (!plan.entries.length) {
-      return needsDiscardSelection() || needsPlayerCountNote() ? 'warning' : null;
+      return needsDiscardSelection() ? 'warning' : null;
     }
 
     finalizeOptimizationPaths(plan);
@@ -1335,10 +1336,6 @@ var playerCount = 2;
     if (needsDiscardSelection()) {
       notes.push('Discard area still empty.');
     }
-    if (needsPlayerCountNote()) {
-      notes.push('Ensure correct player count.');
-    }
-
     els.toastTitle.textContent = 'Options optimized.';
     els.toastNote.textContent = notes.join('\n');
     els.toastNote.hidden = !notes.length;
@@ -1638,10 +1635,6 @@ var playerCount = 2;
     return discard.size() === 0 && hasDiscardReader();
   }
 
-  function needsPlayerCountNote() {
-    return allSelectedCards().some((card) => card.referencesPlayerCount);
-  }
-
   function renderDiscard() {
     const withSuits = els.expansions.value === 'suits' || els.expansions.value === 'both';
     const enabled = withSuits && hasDiscardReader();
@@ -1759,10 +1752,19 @@ var playerCount = 2;
   }
 
   function expansionModeFromParam(value) {
-    if (value === 'i') return 'items';
-    if (value === 's') return 'suits';
-    if (value === 'a') return 'both';
-    return 'core';
+    const code = String(value == null ? '' : value).trim().toLowerCase();
+    if (code === 'b' || code === 'c' || code === 'core') return 'core';
+    if (code === 's' || code === 'suits') return 'suits';
+    if (code === 'i' || code === 'items') return 'items';
+    if (code === 'a' || code === 'both' || code === 'all') return 'both';
+    return null;
+  }
+
+  function expansionParamForMode(mode) {
+    if (mode === 'items') return 'i';
+    if (mode === 'suits') return 's';
+    if (mode === 'both') return 'a';
+    return 'b';
   }
 
   function parseCardCodes(value) {
@@ -1782,49 +1784,20 @@ var playerCount = 2;
     return replacement && byId.has(replacement) ? replacement : null;
   }
 
-  function ensureModeForNumbers(numbers) {
-    let needItems = false;
-    let needSuits = false;
-
-    for (const number of numbers) {
-      if (number >= 56 && number <= 71) {
-        needSuits = true;
-      } else if (number >= 72 && number <= 95) {
-        needItems = true;
-      }
-    }
-
-    const current = els.expansions.value;
-    const withItems = current === 'items' || current === 'both' || needItems;
-    const withSuits = current === 'suits' || current === 'both' || needSuits;
-    const next = withItems && withSuits ? 'both' : withItems ? 'items' : withSuits ? 'suits' : current;
-
-    if (next !== current) {
-      els.expansions.value = next;
-      applyExpansionMode(next);
-      syncStateToActiveDeck();
-    }
-  }
-
   function loadCodes(value) {
     const numbers = parseCardCodes(value);
     if (!numbers.length) {
       return;
     }
 
-    ensureModeForNumbers(numbers);
-    const hasSelectable = numbers.some((number) =>
-      resolveActiveCardId(PHYSICAL_CARD_IDS[number - 1])
-    );
-    if (!hasSelectable) {
+    const ids = numbers
+      .map((number) => resolveActiveCardId(PHYSICAL_CARD_IDS[number - 1]))
+      .filter(Boolean);
+    if (!ids.length) {
       return;
     }
 
-    for (const number of numbers) {
-      const id = resolveActiveCardId(PHYSICAL_CARD_IDS[number - 1]);
-      if (!id) {
-        continue;
-      }
+    for (const id of ids) {
       addCardSelection(id);
     }
     render();
@@ -1832,16 +1805,23 @@ var playerCount = 2;
 
   function loadStateFromUrl() {
     const params = new URLSearchParams(window.location.search);
-    const mode = params.has('m') ? expansionModeFromParam(params.get('m')) : 'core';
+    const parsedMode = expansionModeFromParam(params.get('m'));
+    const mode = parsedMode || 'core';
+    const rawPlayerCount = params.get('p');
+    const playerCountText = rawPlayerCount == null ? '' : rawPlayerCount.trim();
+    const playerCountValue = Number(playerCountText);
+    const hasValidPlayerCount =
+      playerCountText !== '' &&
+      Number.isInteger(playerCountValue) &&
+      playerCountValue >= 2 &&
+      playerCountValue <= 6;
+
+    setupPending = !parsedMode || !hasValidPlayerCount;
 
     els.expansions.value = mode;
     applyExpansionMode(mode);
 
-    const playerCountValue = Number(params.get('p'));
-    window.playerCount =
-      Number.isInteger(playerCountValue) && playerCountValue >= 2 && playerCountValue <= 6
-        ? playerCountValue
-        : DEFAULT_PLAYER_COUNT;
+    window.playerCount = hasValidPlayerCount ? playerCountValue : DEFAULT_PLAYER_COUNT;
     if (els.playerCount) {
       els.playerCount.value = String(window.playerCount);
     }
@@ -1881,19 +1861,18 @@ var playerCount = 2;
   }
 
   function updateUrl() {
+    if (setupPending) {
+      return;
+    }
+
     const params = [];
     const mode = els.expansions.value;
     const handCards = selectedCards();
     const itemIds = hand.faceDownCursedItems().map((card) => card.id);
     const discardIds = discard.cards().map((card) => card.id);
 
-    if (mode !== 'core') {
-      const modeCode = mode === 'items' ? 'i' : mode === 'suits' ? 's' : 'a';
-      params.push(`m=${modeCode}`);
-    }
-    if (Number(window.playerCount) !== DEFAULT_PLAYER_COUNT) {
-      params.push(`p=${Number(window.playerCount)}`);
-    }
+    params.push(`m=${expansionParamForMode(mode)}`);
+    params.push(`p=${Number(window.playerCount)}`);
 
     if (handCards.length) {
       const codes = handCards.map((card) => cardNumberForId(card.id)).filter(Boolean);
@@ -2362,8 +2341,11 @@ var playerCount = 2;
     els.settingsDialog.hidden = false;
     els.settingsClose.focus({ preventScroll: true });
   };
-  const closeSettings = () => {
+  const closeSettings = (force = false) => {
     if (els.settingsDialog.hidden) {
+      return;
+    }
+    if (setupPending && !force) {
       return;
     }
     els.settingsDialog.hidden = true;
@@ -2378,7 +2360,15 @@ var playerCount = 2;
     settingsPreviousFocus = null;
   };
   els.settings.addEventListener('click', openSettings);
-  els.settingsClose.addEventListener('click', closeSettings);
+  els.settingsClose.addEventListener('click', () => {
+    if (!setupPending) {
+      closeSettings();
+      return;
+    }
+    setupPending = false;
+    closeSettings(true);
+    render();
+  });
   els.settingsDialog.addEventListener('pointerdown', (event) => {
     if (event.target === els.settingsDialog) {
       closeSettings();
@@ -2613,4 +2603,7 @@ var playerCount = 2;
   syncTopbarHeight();
   loadStateFromUrl();
   render();
+  if (setupPending) {
+    openSettings();
+  }
 })();

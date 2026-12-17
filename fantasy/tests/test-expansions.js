@@ -18,6 +18,8 @@ const { loadAppFromFile, waitForOptimization, submitCodes, confirmReset } = requ
     await confirmReset(dom);
   };
 
+  document.getElementById('settings-close').click();
+
   assert.equal(document.querySelectorAll('#categories .pill').length, 55, 'core set has 55 cards');
   assert.equal(document.getElementById('cursed-panel').hidden, true, 'cursed items hidden by default');
   assert.equal(document.getElementById('discard-panel').hidden, true, 'discard hidden by default');
@@ -60,9 +62,7 @@ const { loadAppFromFile, waitForOptimization, submitCodes, confirmReset } = requ
   document.getElementById('settings-close').click();
   ['FR01', 'FR02', 'FR04', 'FR05', 'FR07', 'FR10', 'FR11', 'FR12'].forEach(clickMain);
   assert.equal(count(), '9 / 9', 'Genie hand is full');
-  assert.equal(document.getElementById('toast').hidden, false, 'player count toast appears after completion');
-  assert.equal(document.getElementById('toast-title').textContent, 'Options optimized.');
-  assert.equal(document.getElementById('toast-note').textContent, 'Ensure correct player count.');
+  assert.equal(document.getElementById('toast').hidden, true, 'no player count warning toast');
 
   // Angel protects a card from blanking.
   await resetKeepingMode();
@@ -151,33 +151,24 @@ const { loadAppFromFile, waitForOptimization, submitCodes, confirmReset } = requ
   spyPlayers.dispatchEvent(new Event('change', { bubbles: true }));
   assert.equal(score(), '-10', 'Spyglass scores -10 with two players');
 
-  // Codes auto-enables the expansions needed by the entered numbers.
+  // Add ignores cards outside the chosen mode and never changes mode.
   setExpansion('core');
   await resetKeepingMode();
-  await submitCodes(dom, '64, 91');
-  assert.equal(document.getElementById('expansions').value, 'both', 'Codes switches to needed expansion modes');
-  assert.ok(document.querySelector('#categories [data-card-id="CH06"].is-selected'), 'Genie selected after mode switch');
-  assert.ok(document.querySelector('#cursed-categories [data-card-id="CH24"].is-selected'), 'Spyglass selected after mode switch');
+  await submitCodes(dom, '1, 64, 91');
+  assert.equal(document.getElementById('expansions').value, 'core', 'Add keeps Base game mode');
+  assert.ok(document.querySelector('#categories [data-card-id="FR01"].is-selected'), 'base card selected');
+  assert.equal(document.querySelector('#categories [data-card-id="CH06"].is-selected'), null, 'out-of-mode suit card ignored');
+  assert.equal(document.querySelector('#cursed-categories [data-card-id="CH24"].is-selected'), null, 'out-of-mode item ignored');
+  assert.equal(count(), '1 / 7', 'only in-mode card added');
   assert.equal(document.querySelectorAll('[data-player-count]').length, 1, 'single player-count setting shared');
 
-  // Input mixing Suits and Cursed Items switches to All.
+  setExpansion('suits');
   await resetKeepingMode();
-  await submitCodes(dom, '23,55,42,52,49,58,8,95');
-  assert.equal(document.getElementById('expansions').value, 'both', 'mixed input switches to All');
-  assert.ok(document.querySelector('#cursed-categories [data-card-id="CH47"].is-selected'), 'Wishing Ring selected');
-  assert.equal(count(), '7 / 8', 'seven regular cards selected alongside item');
-
-  // Type mode upgrade migrates same physical card to the active replacement version.
-  setExpansion('core');
-  await resetKeepingMode();
-  clickMain('FR06');
-  await submitCodes(dom, '58');
-  assert.equal(document.getElementById('expansions').value, 'suits', 'Type upgrades to Suits');
-  assert.deepEqual(
-    [...document.querySelectorAll('#categories .pill.is-selected')].map((pill) => pill.dataset.cardId).sort(),
-    ['CH02', 'CH17'],
-    'selected Fountain of Life migrates to active Suits version'
-  );
+  await submitCodes(dom, '1, 91');
+  assert.equal(document.getElementById('expansions').value, 'suits', 'Add keeps Extra suits mode');
+  assert.ok(document.querySelector('#categories [data-card-id="FR01"].is-selected'), 'base card selected in Suits');
+  assert.equal(document.querySelectorAll('#cursed-categories .pill.is-selected').length, 0, 'item ignored in Suits');
+  assert.equal(count(), '1 / 8', 'item not counted in Suits hand');
 
   // Type adding a discarded card moves it out of discard like a chip click.
   setExpansion('both');
@@ -254,16 +245,17 @@ const { loadAppFromFile, waitForOptimization, submitCodes, confirmReset } = requ
     'Land Bell Tower ignored; Building Bell Tower and Fountain replacement selected'
   );
 
-  // Items mode stays Items for item codes; suit codes upgrade to All.
+  // Items mode stays Items; suit cards are ignored.
   setExpansion('items');
   await resetKeepingMode();
-  await submitCodes(dom, '91');
-  assert.equal(document.getElementById('expansions').value, 'items', 'item-only input keeps Items mode');
+  await submitCodes(dom, '91, 57');
+  assert.equal(document.getElementById('expansions').value, 'items', 'item input keeps Items mode');
   assert.deepEqual(
     [...document.querySelectorAll('#cursed-categories .pill.is-selected')].map((pill) => pill.dataset.cardId),
     ['CH24'],
     'available item code selected in items mode'
   );
+  assert.equal(document.querySelectorAll('#categories .pill.is-selected').length, 0, 'out-of-mode suit card ignored');
 
   // Extra-card sources stack, but hand is hard-capped at 9 with Extra Suits.
   setExpansion('both');
@@ -331,8 +323,8 @@ const { loadAppFromFile, waitForOptimization, submitCodes, confirmReset } = requ
   assert.equal(document.getElementById('toast-note').hidden, false, 'beam optimization shows notes');
   assert.equal(
     document.getElementById('toast-note').textContent,
-    'Too many combos, max not guaranteed.\nDiscard area still empty.\nEnsure correct player count.',
-    'toast notes follow beam, discard, player count order'
+    'Too many combos, max not guaranteed.\nDiscard area still empty.',
+    'toast notes follow beam then discard order'
   );
   clickMain('CH06');
   assert.equal(document.getElementById('toast').hidden, true, 'state change hides stale toast');

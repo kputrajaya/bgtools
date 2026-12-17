@@ -12,7 +12,7 @@ const { loadAppFromFile, waitForOptimization, openCodesDialog, submitCodes, canc
   assert.equal(document.querySelectorAll('.pill').length, 55, '55 base cards shown');
   assert.equal(score(), '0');
   assert.equal(count(), '0 / 7');
-  assert.equal(document.getElementById('settings-dialog').hidden, true, 'settings modal hidden by default');
+  assert.equal(document.getElementById('settings-dialog').hidden, false, 'setup modal opens without m/p');
   assert.equal(document.getElementById('player-setting').hidden, false, 'player setting always visible');
   assert.deepEqual(
     [...document.getElementById('expansions').options].map((option) => option.textContent),
@@ -22,9 +22,10 @@ const { loadAppFromFile, waitForOptimization, openCodesDialog, submitCodes, canc
   assert.ok(document.getElementById('expansions').closest('#settings-dialog'), 'mode selector lives in settings');
   assert.equal(document.getElementById('settings').nextElementSibling.id, 'codes', 'Add button follows Settings');
   assert.equal(document.getElementById('codes').nextElementSibling.id, 'reset', 'Reset follows Add button');
+  document.getElementById('settings-close').click();
+  assert.equal(document.getElementById('settings-dialog').hidden, true, 'Done closes setup modal');
   document.getElementById('settings').click();
-  assert.equal(document.getElementById('settings-dialog').hidden, false, 'Settings opens modal');
-  assert.equal(document.getElementById('player-setting').hidden, false, 'player setting visible in settings modal');
+  assert.equal(document.getElementById('settings-dialog').hidden, false, 'Settings reopens modal');
   document.getElementById('settings-close').click();
   assert.equal(document.getElementById('settings-dialog').hidden, true, 'Done closes settings modal');
 

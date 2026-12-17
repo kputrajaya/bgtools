@@ -38,6 +38,7 @@ function randomChoice(items) {
 (async () => {
   const dom = await loadAppFromFile();
   const { document } = dom.window;
+  document.getElementById('settings-close').click();
   const oracle = loadOracle();
   const expansionSelect = document.getElementById('expansions');
   const modes = ['core', 'items', 'suits', 'both'];

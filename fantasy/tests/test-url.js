@@ -34,6 +34,8 @@ function startServer() {
   const base = `http://127.0.0.1:${port}/`;
   const dom = await loadAppFromUrl(base);
   const { document } = dom.window;
+  assert.equal(document.getElementById('settings-dialog').hidden, false, 'setup modal opens without m/p');
+  document.getElementById('settings-close').click();
 
   const exp = document.getElementById('expansions');
   exp.value = 'both';
@@ -111,13 +113,14 @@ function startServer() {
   assert.ok(suitsSix.window.document.querySelector('#categories [data-card-id="CH17"].is-selected'), 'Suits #6 is CH17');
   assert.equal(suitsSix.window.location.search, '?m=s&c=6', 'URL keeps physical digit');
 
-  // Codes switches on required expansions and keeps unselectable cards out of URLs.
+  // Add keeps current mode, ignores out-of-mode cards, and URL always carries m/p.
   const codesDom = await loadAppFromUrl(base);
   const codesDoc = codesDom.window.document;
+  codesDoc.getElementById('settings-close').click();
   const codesMode = codesDoc.getElementById('expansions');
   await submitCodes(codesDom, '1, 95');
-  assert.equal(codesMode.value, 'items', 'Codes switches to Items for item code');
-  assert.equal(codesDom.window.location.search, '?m=i&c=1&i=95', 'item mode and numbers encoded in URL');
+  assert.equal(codesMode.value, 'core', 'Add does not auto-upgrade mode');
+  assert.equal(codesDom.window.location.search, '?m=b&p=2&c=1', 'base mode, player count, and base card encoded');
 
   codesMode.value = 'suits';
   dispatch(codesDom, codesMode, 'change');
@@ -125,6 +128,7 @@ function startServer() {
   await submitCodes(codesDom, '3, 6, 57');
   const codesParams = new URLSearchParams(codesDom.window.location.search);
   assert.equal(codesParams.get('m'), 's', 'Suits mode preserved');
+  assert.equal(codesParams.get('p'), '2', 'default player count encoded');
   assert.deepEqual(
     codesParams.get('c').split(',').map(Number).sort((a, b) => a - b),
     [6, 57],
@@ -150,16 +154,23 @@ function startServer() {
   assert.equal(portalDoc.getElementById('count').textContent, '9 / 9', 'Portal limit applied before c load');
   assert.equal(portalDoc.querySelectorAll('#categories .pill.is-selected').length, 9, 'all nine regular cards restored');
   assert.ok(portalDoc.querySelector('#cursed-categories [data-card-id="CH46"].is-selected'), 'Portal restored');
-  assert.equal(portalDom.window.location.search, '?m=a&c=1,2,4,5,7,8,9,10,11&i=85', 'Portal URL round-trips');
+  assert.equal(portalDoc.getElementById('settings-dialog').hidden, false, 'setup modal opens when p missing');
+  portalDoc.getElementById('settings-close').click();
+  assert.equal(
+    portalDom.window.location.search,
+    '?m=a&p=2&c=1,2,4,5,7,8,9,10,11&i=85',
+    'Portal URL round-trips with explicit p'
+  );
 
   // Discard param ignored without Suits mode, so it cannot leak into hidden state.
   const noSuitsDom = await loadAppFromUrl(`${base}?m=i&d=1`);
   const noSuitsDoc = noSuitsDom.window.document;
-  assert.equal(noSuitsDom.window.location.search, '?m=i', 'discard param dropped in Items mode');
+  noSuitsDoc.getElementById('settings-close').click();
+  assert.equal(noSuitsDom.window.location.search, '?m=i&p=2', 'discard param dropped in Items mode');
   await submitCodes(noSuitsDom, '67');
-  assert.equal(noSuitsDoc.getElementById('expansions').value, 'both', 'Dark Queen upgrades to All');
+  assert.equal(noSuitsDoc.getElementById('expansions').value, 'items', 'suit card ignored in Items mode');
   assert.equal(noSuitsDoc.querySelectorAll('#discard-categories .pill.is-discarded').length, 0, 'no hidden discard loaded');
-  assert.equal(noSuitsDom.window.location.search, '?m=a&c=67', 'URL has no hidden discard param');
+  assert.equal(noSuitsDom.window.location.search, '?m=i&p=2', 'URL has no hidden discard param');
 
   console.log('URL state round-trip test passed:', url);
   dom.window.close();
