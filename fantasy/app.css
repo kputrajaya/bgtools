@@ -547,7 +547,7 @@ p {
   top: calc(var(--topbar-height, 3.5rem) + 8px);
   left: 50%;
   z-index: 200;
-  max-width: min(28rem, calc(100vw - 1.5rem));
+  max-width: min(320px, calc(100vw - 1.5rem));
   padding: 0.6rem 0.8rem;
   border: 1px solid var(--line);
   border-radius: 0.7rem;
