@@ -166,7 +166,8 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
     return '1, 13 / 16';
   };
   document.getElementById('codes').click();
-  assert.equal(promptMessage, 'Input card numbers, space separated');
+  assert.equal(promptMessage, 'Input card numbers, space separated:');
+  assert.equal(document.getElementById('codes').textContent, 'Add');
   assert.equal(score(), '126', 'Codes loads Mountain + Smoke + Wildfire');
   assert.equal(count(), '3 / 7', 'Codes selects three base cards');
   assert.deepEqual(
