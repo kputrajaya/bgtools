@@ -99,7 +99,7 @@ var playerCount = 2;
           h2 {
             margin: 0 0 0.65rem;
             font-size: 0.88rem;
-            font-weight: 700;
+            font-weight: 400;
             line-height: 1.35;
           }
           input {
