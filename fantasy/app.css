@@ -211,7 +211,7 @@ p {
   padding: var(--pill-py) var(--pill-px);
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: var(--panel-soft);
+  background: rgb(243 238 228 / 88%);
   font-style: normal;
 }
 
