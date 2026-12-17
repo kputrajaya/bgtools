@@ -195,7 +195,7 @@ p {
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--panel-soft);
-  font-style: italic;
+  font-style: normal;
 }
 
 .action-label {
@@ -219,7 +219,7 @@ p {
   appearance: none;
   -webkit-appearance: none;
   font-size: 0.68rem;
-  font-style: italic;
+  font-style: normal;
   line-height: 1.2;
   field-sizing: content;
 }
