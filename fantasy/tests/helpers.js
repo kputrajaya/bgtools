@@ -48,6 +48,27 @@ async function waitForOptimization(dom, timeout = 15000) {
   }
 }
 
+
+async function openCodesDialog(dom) {
+  const doc = dom.window.document;
+  doc.getElementById('codes').click();
+  await Promise.resolve();
+  return doc.getElementById('cards-input-dialog').shadowRoot;
+}
+
+async function submitCodes(dom, value) {
+  const root = await openCodesDialog(dom);
+  root.getElementById('input').value = value;
+  root.getElementById('form').dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  await Promise.resolve();
+}
+
+async function cancelCodes(dom) {
+  const root = await openCodesDialog(dom);
+  root.getElementById('cancel').click();
+  await Promise.resolve();
+}
+
 module.exports = {
   APP_ROOT,
   INDEX_FILE,
@@ -56,4 +77,7 @@ module.exports = {
   loadAppFromUrl,
   dispatch,
   waitForOptimization,
+  openCodesDialog,
+  submitCodes,
+  cancelCodes,
 };

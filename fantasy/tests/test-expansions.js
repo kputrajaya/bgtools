@@ -1,8 +1,9 @@
 const assert = require('node:assert/strict');
-const { loadAppFromFile, waitForOptimization } = require('./helpers');
+const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers');
 
 (async () => {
   const dom = await loadAppFromFile();
+  dom.window.confirm = () => true;
 
   const { document, Event } = dom.window;
   const score = () => document.getElementById('score').textContent;
@@ -148,8 +149,7 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   // Codes auto-enables the expansions needed by the entered numbers.
   setExpansion('core');
   resetKeepingMode();
-  dom.window.prompt = () => '64, 91';
-  document.getElementById('codes').click();
+  await submitCodes(dom, '64, 91');
   assert.equal(document.getElementById('expansions').value, 'both', 'Codes switches to needed expansion modes');
   assert.ok(document.querySelector('#categories [data-card-id="CH06"].is-selected'), 'Genie selected after mode switch');
   assert.ok(document.querySelector('#cursed-categories [data-card-id="CH24"].is-selected'), 'Spyglass selected after mode switch');
@@ -157,8 +157,7 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
 
   // Input mixing Suits and Cursed Items switches to All.
   resetKeepingMode();
-  dom.window.prompt = () => '23,55,42,52,49,58,8,95';
-  document.getElementById('codes').click();
+  await submitCodes(dom, '23,55,42,52,49,58,8,95');
   assert.equal(document.getElementById('expansions').value, 'both', 'mixed input switches to All');
   assert.ok(document.querySelector('#cursed-categories [data-card-id="CH47"].is-selected'), 'Wishing Ring selected');
   assert.equal(count(), '7 / 8', 'seven regular cards selected alongside item');
@@ -167,8 +166,7 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   setExpansion('core');
   resetKeepingMode();
   clickMain('FR06');
-  dom.window.prompt = () => '58';
-  document.getElementById('codes').click();
+  await submitCodes(dom, '58');
   assert.equal(document.getElementById('expansions').value, 'suits', 'Type upgrades to Suits');
   assert.deepEqual(
     [...document.querySelectorAll('#categories .pill.is-selected')].map((pill) => pill.dataset.cardId).sort(),
@@ -181,8 +179,7 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   resetKeepingMode();
   clickMain('CH11');
   clickDiscard('FR01');
-  dom.window.prompt = () => '1';
-  document.getElementById('codes').click();
+  await submitCodes(dom, '1');
   assert.ok(document.querySelector('#categories [data-card-id="FR01"].is-selected'), 'discarded card added to hand');
   assert.equal(document.querySelectorAll('#discard-categories .pill.is-discarded').length, 0, 'discarded copy removed');
   assert.equal(document.getElementById('discard-count').textContent, '0', 'discard count cleared');
@@ -204,8 +201,7 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   // Physical 1-95 order: 31 Jester, 42 Phoenix, 57 Building Bell Tower, 91 Spyglass.
   setExpansion('core');
   resetKeepingMode();
-  dom.window.prompt = () => '31 42';
-  document.getElementById('codes').click();
+  await submitCodes(dom, '31 42');
   assert.deepEqual(
     [...document.querySelectorAll('#categories .pill.is-selected')].map((pill) => pill.dataset.cardId).sort(),
     ['FR54', 'FR55'],
@@ -215,20 +211,17 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   // Codes caps hand at 8 in Suits mode and 9 when an extra-card source is included.
   setExpansion('suits');
   resetKeepingMode();
-  dom.window.prompt = () => '1 2 4 5 7 8 9 10 11';
-  document.getElementById('codes').click();
+  await submitCodes(dom, '1 2 4 5 7 8 9 10 11');
   assert.equal(count(), '8 / 8', 'Codes stops at Suits hand limit');
   assert.equal(document.querySelector('#categories [data-card-id="FR11"].is-selected'), null, 'ninth card ignored');
 
   resetKeepingMode();
-  dom.window.prompt = () => '64 1 2 4 5 7 8 9 10 11';
-  document.getElementById('codes').click();
+  await submitCodes(dom, '64 1 2 4 5 7 8 9 10 11');
   assert.equal(count(), '9 / 9', 'Codes allows ninth card with extra-card source');
   assert.equal(document.querySelector('#categories [data-card-id="FR11"].is-selected'), null, 'tenth card ignored');
 
   resetKeepingMode();
-  dom.window.prompt = () => '1 2 4 5 7 8 9 10 64 11';
-  document.getElementById('codes').click();
+  await submitCodes(dom, '1 2 4 5 7 8 9 10 64 11');
   assert.equal(count(), '9 / 9', 'late extra-card source is still selectable');
   assert.ok(document.querySelector('#categories [data-card-id="CH06"].is-selected'), 'late Genie treated as enabled chip');
   assert.equal(document.querySelector('#categories [data-card-id="FR11"].is-selected'), null, 'card after raised cap ignored');
@@ -236,8 +229,7 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   // Extra hand cards are ignored after cap, but later cursed items still load.
   setExpansion('both');
   resetKeepingMode();
-  dom.window.prompt = () => '1 2 4 5 7 8 9 10 11 12 73 88 91';
-  document.getElementById('codes').click();
+  await submitCodes(dom, '1 2 4 5 7 8 9 10 11 12 73 88 91');
   assert.equal(count(), '8 / 8', 'only first eight regular hand cards selected');
   assert.equal(document.querySelector('#categories [data-card-id="FR11"].is-selected'), null, 'ninth regular ignored');
   assert.equal(document.querySelector('#categories [data-card-id="FR12"].is-selected'), null, 'tenth regular ignored');
@@ -250,8 +242,7 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   // Replaced/disabled versions are ignored in Extra Suits mode.
   setExpansion('suits');
   resetKeepingMode();
-  dom.window.prompt = () => '3, 6, 57';
-  document.getElementById('codes').click();
+  await submitCodes(dom, '3, 6, 57');
   assert.deepEqual(
     [...document.querySelectorAll('#categories .pill.is-selected')].map((pill) => pill.dataset.cardId).sort(),
     ['CH16', 'CH17'],
@@ -261,8 +252,7 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   // Items mode stays Items for item codes; suit codes upgrade to All.
   setExpansion('items');
   resetKeepingMode();
-  dom.window.prompt = () => '91';
-  document.getElementById('codes').click();
+  await submitCodes(dom, '91');
   assert.equal(document.getElementById('expansions').value, 'items', 'item-only input keeps Items mode');
   assert.deepEqual(
     [...document.querySelectorAll('#cursed-categories .pill.is-selected')].map((pill) => pill.dataset.cardId),
@@ -339,6 +329,7 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   assert.equal(document.getElementById('toast').hidden, true, 'state change hides stale toast');
   assert.equal(document.getElementById('toast').classList.contains('is-visible'), false, 'stale toast fade class removed');
 
+  resetKeepingMode();
   setExpansion('core');
   assert.equal(document.getElementById('cursed-panel').hidden, true, 'cursed panel hides again');
   assert.equal(document.getElementById('discard-panel').hidden, true, 'discard hides again');
@@ -346,7 +337,49 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   assert.equal(count(), '0 / 7', 'hand limit returns to seven');
   assert.equal(score(), '0');
 
+  // Changing mode preserves valid cards, migrates replacements, trims invalid ones.
+  resetKeepingMode();
+  clickMain('FR01');
+  clickMain('FR06');
+  clickMain('FR03');
+  setExpansion('suits');
+  assert.equal(count(), '2 / 8', 'mode change trims Land Bell Tower and keeps valid cards');
+  assert.deepEqual(
+    [...document.querySelectorAll('#categories .pill.is-selected')].map((pill) => pill.dataset.cardId).sort(),
+    ['CH17', 'FR01'],
+    'Fountain migrates to active Suits version'
+  );
+  clickMain('CH02');
+  clickMain('CH16');
+  setExpansion('core');
+  assert.deepEqual(
+    [...document.querySelectorAll('#categories .pill.is-selected')].map((pill) => pill.dataset.cardId).sort(),
+    ['FR01', 'FR06'],
+    'returning to Base migrates Fountain back and trims Suit-only cards'
+  );
+  setExpansion('items');
+  resetKeepingMode();
+  clickMain('FR01');
+  clickCursed('CH30');
+  setExpansion('suits');
+  assert.equal(document.querySelectorAll('#cursed-categories .pill.is-selected').length, 0, 'items trimmed without Items mode');
+  assert.deepEqual(
+    [...document.querySelectorAll('#categories .pill.is-selected')].map((pill) => pill.dataset.cardId),
+    ['FR01'],
+    'valid regular card survives item mode change'
+  );
+  setExpansion('suits');
+  resetKeepingMode();
+  clickMain('CH11');
+  clickDiscard('FR01');
+  setExpansion('items');
+  assert.equal(document.querySelectorAll('#categories .pill.is-selected').length, 0, 'Suit-only reader trimmed');
+  assert.equal(document.querySelectorAll('#discard-categories .pill.is-discarded').length, 0, 'discard cleared without Suits');
+  assert.equal(document.getElementById('discard-panel').hidden, true, 'discard panel hidden without Suits');
+
   // Reset clears selected cards/items/discard while preserving mode and player count.
+  setExpansion('both');
+  resetKeepingMode();
   setExpansion('both');
   clickMain('CH06');
   const resetPlayers = document.querySelector('[data-player-count]');

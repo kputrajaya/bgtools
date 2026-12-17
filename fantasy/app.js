@@ -18,7 +18,7 @@ var playerCount = 2;
   const MAX_DISCARD_SIZE = 30;
   const AUTO_OPTIMIZE_LIMIT = 50000;
   const AUTO_CHUNK_BUDGET_MS = 8;
-  const BEAM_WIDTH = 50;
+  const BEAM_WIDTH = 100;
   const DETAIL_DELAY = 500;
   const TOAST_DURATION = 4000;
   const TOAST_FADE_MS = 200;
@@ -64,6 +64,147 @@ var playerCount = 2;
     ['FR09', 7],
   ]);
   const collator = new Intl.Collator('en', { sensitivity: 'base' });
+
+  class CardsInputDialog extends HTMLElement {
+    constructor() {
+      super();
+      this.attachShadow({ mode: 'open' });
+      this.shadowRoot.innerHTML = `
+        <style>
+          :host {
+            font-family: var(--sans, system-ui, sans-serif);
+            color: var(--ink, #211d18);
+          }
+          .backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 300;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            background: rgb(33 29 24 / 35%);
+          }
+          .backdrop[hidden] {
+            display: none;
+          }
+          .panel {
+            width: min(22rem, 100%);
+            padding: 1rem;
+            border: 1px solid var(--line, #c9bda8);
+            border-radius: 0.85rem;
+            background: var(--panel, #fffdf8);
+            box-shadow: 0 10px 30px rgb(48 38 22 / 20%);
+          }
+          h2 {
+            margin: 0 0 0.65rem;
+            font-size: 0.88rem;
+            font-weight: 700;
+            line-height: 1.35;
+          }
+          input {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 0.65rem 0.7rem;
+            border: 1px solid var(--line, #c9bda8);
+            border-radius: 0.65rem;
+            color: var(--ink, #211d18);
+            background: #fff;
+            font: inherit;
+            font-size: 1.05rem;
+            font-variant-numeric: tabular-nums;
+          }
+          input:focus {
+            outline: 2px solid var(--accent, #a62f2f);
+            outline-offset: 1px;
+          }
+          .actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.45rem;
+            margin-top: 0.75rem;
+          }
+          button {
+            height: 2.1rem;
+            padding: 0 0.8rem;
+            border: 1px solid var(--line, #c9bda8);
+            border-radius: 999px;
+            color: var(--ink, #211d18);
+            background: var(--panel, #fffdf8);
+            font: inherit;
+            font-size: 0.78rem;
+            font-weight: 650;
+            cursor: pointer;
+          }
+          button[type="submit"] {
+            border-color: var(--accent, #a62f2f);
+            color: #fff;
+            background: var(--accent, #a62f2f);
+          }
+        </style>
+        <div class="backdrop" id="backdrop" hidden>
+          <form class="panel" id="form" role="dialog" aria-modal="true" aria-labelledby="title">
+            <h2 id="title">Input card numbers, space separated:</h2>
+            <input id="input" type="tel" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-labelledby="title" />
+            <div class="actions">
+              <button type="button" id="cancel">Cancel</button>
+              <button type="submit" id="submit">Add</button>
+            </div>
+          </form>
+        </div>
+      `;
+      this.resolve = null;
+      this.previousFocus = null;
+      this.backdrop = this.shadowRoot.getElementById('backdrop');
+      this.form = this.shadowRoot.getElementById('form');
+      this.input = this.shadowRoot.getElementById('input');
+      this.title = this.shadowRoot.getElementById('title');
+      this.shadowRoot.getElementById('cancel').addEventListener('click', () => this.close(null));
+      this.form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        this.close(this.input.value);
+      });
+      this.backdrop.addEventListener('pointerdown', (event) => {
+        if (event.target === this.backdrop) {
+          this.close(null);
+        }
+      });
+      this.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          this.close(null);
+        }
+      });
+    }
+
+    open() {
+      return new Promise((resolve) => {
+        this.resolve = resolve;
+        this.previousFocus = document.activeElement;
+        this.input.value = '';
+        this.backdrop.hidden = false;
+        this.input.focus();
+      });
+    }
+
+    close(value) {
+      if (!this.resolve) {
+        return;
+      }
+      const resolve = this.resolve;
+      this.resolve = null;
+      this.backdrop.hidden = true;
+      if (this.previousFocus && typeof this.previousFocus.focus === 'function') {
+        this.previousFocus.focus({ preventScroll: true });
+      }
+      this.previousFocus = null;
+      resolve(value);
+    }
+  }
+
+  if (typeof customElements !== 'undefined' && !customElements.get('cards-input-dialog')) {
+    customElements.define('cards-input-dialog', CardsInputDialog);
+  }
 
   const SUIT_LABEL = {
     artifact: 'Artifact',
@@ -124,6 +265,7 @@ var playerCount = 2;
     score: document.getElementById('score'),
     count: document.getElementById('count'),
     codes: document.getElementById('codes'),
+    cardsDialog: document.getElementById('cards-input-dialog'),
     reset: document.getElementById('reset'),
     topbar: document.querySelector('.topbar'),
     page: document.querySelector('.page'),
@@ -230,23 +372,62 @@ var playerCount = 2;
     );
   }
 
-  function migrateHandToActiveDeck() {
-    const nextCards = {};
+  function activeIdForExistingCard(id) {
+    if (byId.has(id)) {
+      return id;
+    }
+    const replacementId = ACTIVE_REPLACEMENTS[id];
+    if (replacementId && byId.has(replacementId)) {
+      return replacementId;
+    }
+    for (const [baseId, replacement] of Object.entries(ACTIVE_REPLACEMENTS)) {
+      if (replacement === id && byId.has(baseId)) {
+        return baseId;
+      }
+    }
+    return null;
+  }
 
+  function syncStateToActiveDeck() {
+    const nextCards = {};
     for (const card of hand.cards()) {
-      if (byId.has(card.id)) {
-        nextCards[card.id] = card;
+      const activeId = activeIdForExistingCard(card.id);
+      if (!activeId) {
         continue;
       }
-
-      const replacementId = ACTIVE_REPLACEMENTS[card.id];
-      const active = replacementId ? byId.get(replacementId) : null;
-      if (active) {
+      const active = byId.get(activeId);
+      if (activeId === card.id) {
+        nextCards[card.id] = card;
+      } else {
         nextCards[active.id] = new CardInHand(active, card.actionData);
       }
     }
-
     hand.cardsInHand = nextCards;
+
+    const nextItems = {};
+    for (const item of hand.faceDownCursedItems()) {
+      const active = byId.get(item.id);
+      if (active && active.cursedItem) {
+        nextItems[item.id] = item;
+      }
+    }
+    hand.cursedItems = nextItems;
+
+    if (!window.cursedHoardSuits) {
+      discard.clear();
+    } else {
+      const previousDiscard = discard.cards();
+      discard.clear();
+      for (const card of previousDiscard) {
+        const activeId = activeIdForExistingCard(card.id);
+        const active = activeId ? byId.get(activeId) : null;
+        if (active && !active.cursedItem) {
+          discard.addCard(active);
+        }
+      }
+    }
+
+    trimOverfullHand();
   }
 
   function getBookState(card) {
@@ -1430,7 +1611,7 @@ var playerCount = 2;
     if (next !== current) {
       els.expansions.value = next;
       applyExpansionMode(next);
-      migrateHandToActiveDeck();
+      syncStateToActiveDeck();
     }
   }
 
@@ -1852,7 +2033,7 @@ var playerCount = 2;
   function setExpansions(value) {
     els.expansions.value = value;
     applyExpansionMode(value);
-    clearAllState();
+    syncStateToActiveDeck();
     render();
   }
 
@@ -1959,8 +2140,11 @@ var playerCount = 2;
     setExpansions(els.expansions.value);
   });
 
-  els.codes.addEventListener('click', () => {
-    const input = window.prompt('Input card numbers, space separated:');
+  els.codes.addEventListener('click', async () => {
+    if (!els.cardsDialog || typeof els.cardsDialog.open !== 'function') {
+      return;
+    }
+    const input = await els.cardsDialog.open();
     if (input === null) {
       return;
     }
@@ -1968,6 +2152,9 @@ var playerCount = 2;
   });
 
   els.reset.addEventListener('click', () => {
+    if (!window.confirm('Reset the hand, cursed items, and discard area?')) {
+      return;
+    }
     clearAllState();
     render();
   });

@@ -1,8 +1,9 @@
 const assert = require('node:assert/strict');
-const { loadAppFromFile, waitForOptimization } = require('./helpers');
+const { loadAppFromFile, waitForOptimization, openCodesDialog, submitCodes, cancelCodes } = require('./helpers');
 
 (async () => {
   const dom = await loadAppFromFile();
+  dom.window.confirm = () => true;
 
   const { document, Event, MouseEvent } = dom.window;
   const score = () => document.getElementById('score').textContent;
@@ -27,6 +28,10 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   assert.equal(score(), '49', 'removing Smoke leaves Mountain + Wildfire');
   assert.equal(count(), '2 / 7');
 
+  dom.window.confirm = () => false;
+  document.getElementById('reset').click();
+  assert.equal(score(), '49', 'cancelled confirm keeps state');
+  dom.window.confirm = () => true;
   document.getElementById('reset').click();
   assert.equal(score(), '0');
   assert.equal(count(), '0 / 7');
@@ -158,16 +163,16 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: 0, clientY: 0 }));
   assert.equal(document.getElementById('card-detail').hidden, true, 'card detail closes on pointerdown');
 
-  // Codes button loads a hand from bottom card numbers separated by symbols.
+  // Add dialog loads a hand from bottom card numbers separated by symbols.
   document.getElementById('reset').click();
-  let promptMessage = '';
-  dom.window.prompt = (message) => {
-    promptMessage = message;
-    return '1, 13 / 16';
-  };
-  document.getElementById('codes').click();
-  assert.equal(promptMessage, 'Input card numbers, space separated:');
+  const dialogRoot = await openCodesDialog(dom);
+  assert.equal(dialogRoot.getElementById('title').textContent, 'Input card numbers, space separated:');
+  assert.equal(dialogRoot.getElementById('input').type, 'tel');
+  assert.equal(dialogRoot.getElementById('input').inputMode, 'numeric');
   assert.equal(document.getElementById('codes').textContent, 'Add');
+  dialogRoot.getElementById('input').value = '1, 13 / 16';
+  dialogRoot.getElementById('form').dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  await Promise.resolve();
   assert.equal(score(), '126', 'Codes loads Mountain + Smoke + Wildfire');
   assert.equal(count(), '3 / 7', 'Codes selects three base cards');
   assert.deepEqual(
@@ -182,8 +187,7 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   assert.equal(document.querySelector('#card-detail-title .detail-points').textContent, '9', 'tooltip shows base strength');
   selectedMountain.dispatchEvent(new MouseEvent('pointerout', { bubbles: true, relatedTarget: document.body }));
 
-  dom.window.prompt = () => '1 2 2 4';
-  document.getElementById('codes').click();
+  await submitCodes(dom, '1 2 2 4');
   assert.equal(count(), '5 / 7', 'Codes adds to the current hand');
   assert.deepEqual(
     [...document.querySelectorAll('#categories .pill.is-selected')].map((pill) => pill.dataset.cardId).sort(),
@@ -192,8 +196,7 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   );
 
   document.getElementById('reset').click();
-  dom.window.prompt = () => '1 2 3 4 5 6 7 8 9';
-  document.getElementById('codes').click();
+  await submitCodes(dom, '1 2 3 4 5 6 7 8 9');
   assert.equal(count(), '7 / 7', 'Codes stops at the hand limit');
   assert.deepEqual(
     [...document.querySelectorAll('#categories .pill.is-selected')].map((pill) => pill.dataset.cardId).sort(),
@@ -201,11 +204,9 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
     'Codes picks only the first seven cards'
   );
 
-  dom.window.prompt = () => null;
-  document.getElementById('codes').click();
+  await cancelCodes(dom);
   assert.equal(count(), '7 / 7', 'cancelling prompt keeps current state');
-  dom.window.prompt = () => 'nothing valid';
-  document.getElementById('codes').click();
+  await submitCodes(dom, 'nothing valid');
   assert.equal(count(), '7 / 7', 'invalid codes keep current state');
 
   // Island target list is limited to currently effective Flood/Flame/Phoenix cards.

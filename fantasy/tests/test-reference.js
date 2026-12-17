@@ -37,6 +37,7 @@ function randomChoice(items) {
 
 (async () => {
   const dom = await loadAppFromFile();
+  dom.window.confirm = () => true;
 
   const { document } = dom.window;
   const oracle = loadOracle();
@@ -158,6 +159,7 @@ function randomChoice(items) {
     const mode = randomChoice(modes);
     expansionSelect.value = mode;
     dispatch(dom, expansionSelect, 'change');
+    document.getElementById('reset').click();
 
     const withItems = mode === 'items' || mode === 'both';
     const withSuits = mode === 'suits' || mode === 'both';

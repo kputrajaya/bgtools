@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const { APP_ROOT: ROOT, loadAppFromUrl, dispatch, waitForOptimization } = require('./helpers');
+const { APP_ROOT: ROOT, loadAppFromUrl, dispatch, waitForOptimization, submitCodes } = require('./helpers');
 const MIME = {
   '.html': 'text/html',
   '.css': 'text/css',
@@ -114,17 +114,16 @@ function startServer() {
   // Codes switches on required expansions and keeps unselectable cards out of URLs.
   const codesDom = await loadAppFromUrl(base);
   const codesDoc = codesDom.window.document;
+  codesDom.window.confirm = () => true;
   const codesMode = codesDoc.getElementById('expansions');
-  codesDom.window.prompt = () => '1, 95';
-  codesDoc.getElementById('codes').click();
+  await submitCodes(codesDom, '1, 95');
   assert.equal(codesMode.value, 'items', 'Codes switches to Items for item code');
   assert.equal(codesDom.window.location.search, '?m=i&c=1&i=95', 'item mode and numbers encoded in URL');
 
   codesMode.value = 'suits';
   dispatch(codesDom, codesMode, 'change');
   codesDoc.getElementById('reset').click();
-  codesDom.window.prompt = () => '3, 6, 57';
-  codesDoc.getElementById('codes').click();
+  await submitCodes(codesDom, '3, 6, 57');
   const codesParams = new URLSearchParams(codesDom.window.location.search);
   assert.equal(codesParams.get('m'), 's', 'Suits mode preserved');
   assert.deepEqual(
@@ -153,8 +152,7 @@ function startServer() {
   const noSuitsDom = await loadAppFromUrl(`${base}?m=i&d=1`);
   const noSuitsDoc = noSuitsDom.window.document;
   assert.equal(noSuitsDom.window.location.search, '?m=i', 'discard param dropped in Items mode');
-  noSuitsDom.window.prompt = () => '67';
-  noSuitsDoc.getElementById('codes').click();
+  await submitCodes(noSuitsDom, '67');
   assert.equal(noSuitsDoc.getElementById('expansions').value, 'both', 'Dark Queen upgrades to All');
   assert.equal(noSuitsDoc.querySelectorAll('#discard-categories .pill.is-discarded').length, 0, 'no hidden discard loaded');
   assert.equal(noSuitsDom.window.location.search, '?m=a&c=67', 'URL has no hidden discard param');
