@@ -515,6 +515,17 @@ p {
   font-weight: 600;
 }
 
+.setting-note {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  font-size: 0.7rem;
+  line-height: 1.4;
+}
+
+.setting-note[hidden] {
+  display: none;
+}
+
 .settings-actions {
   display: flex;
   justify-content: flex-end;

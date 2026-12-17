@@ -43,6 +43,8 @@ const { loadAppFromFile, waitForOptimization, submitCodes, confirmReset } = requ
   clickMain('CH06');
   assert.equal(score(), '-40', 'Genie scores -40 with default two players');
   assert.equal(document.getElementById('player-setting').hidden, false, 'Genie keeps player setting visible');
+  assert.equal(document.getElementById('player-note').hidden, false, 'Genie shows player count note');
+  assert.equal(document.getElementById('player-note').textContent, 'Ensure player count is correctly set.');
   document.getElementById('settings').click();
   const players = document.querySelector('[data-player-count]');
   assert.ok(players, 'Settings has player-count select');
@@ -62,6 +64,7 @@ const { loadAppFromFile, waitForOptimization, submitCodes, confirmReset } = requ
   // Angel protects a card from blanking.
   await resetKeepingMode();
   assert.equal(document.getElementById('player-setting').hidden, false, 'player setting stays visible after reset');
+  assert.equal(document.getElementById('player-note').hidden, true, 'player count note hides with Genie');
   clickMain('CH08');
   clickMain('FR16');
   clickMain('FR21');
@@ -136,6 +139,7 @@ const { loadAppFromFile, waitForOptimization, submitCodes, confirmReset } = requ
   assert.equal(document.getElementById('player-setting').hidden, false, 'player setting stays visible before Spyglass');
   clickCursed('CH24');
   assert.equal(document.getElementById('player-setting').hidden, false, 'Spyglass keeps player setting visible');
+  assert.equal(document.getElementById('player-note').hidden, false, 'Spyglass shows player count note');
   let spyPlayers = document.querySelector('[data-player-count]');
   assert.ok(spyPlayers, 'Spyglass exposes player-count select');
   spyPlayers.value = '4';

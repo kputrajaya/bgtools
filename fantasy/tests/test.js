@@ -14,6 +14,7 @@ const { loadAppFromFile, waitForOptimization, openCodesDialog, submitCodes, canc
   assert.equal(count(), '0 / 7');
   assert.equal(document.getElementById('settings-dialog').hidden, true, 'settings modal hidden by default');
   assert.equal(document.getElementById('player-setting').hidden, false, 'player setting always visible');
+  assert.equal(document.getElementById('player-note').hidden, true, 'player count note hidden when unneeded');
   assert.deepEqual(
     [...document.getElementById('expansions').options].map((option) => option.textContent),
     ['Base game', 'Extra suits', 'Cursed items', 'All expansions'],

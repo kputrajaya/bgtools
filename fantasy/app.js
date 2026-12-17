@@ -336,6 +336,7 @@ var playerCount = 2;
     settingsClose: document.getElementById('settings-close'),
     playerSetting: document.getElementById('player-setting'),
     playerCount: document.getElementById('player-count'),
+    playerNote: document.getElementById('player-note'),
     score: document.getElementById('score'),
     count: document.getElementById('count'),
     codes: document.getElementById('codes'),
@@ -2049,6 +2050,8 @@ var playerCount = 2;
 
   function updateSettings() {
     els.playerCount.value = String(window.playerCount);
+    const needsPlayerCount = allSelectedCards().some((card) => card.referencesPlayerCount);
+    els.playerNote.hidden = !needsPlayerCount;
   }
 
   function render() {
