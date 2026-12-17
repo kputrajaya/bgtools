@@ -984,23 +984,136 @@ var playerCount = 2;
 
     const totalEntries = entries.length;
     const islandIndex = entries.findIndex((entry) => entry.id === 'FR09');
-    let beam = [[]];
-    let index = 0;
-    let prefixIndex = 0;
-    let optionIndex = 0;
-    let prefixOptions = null;
-    let candidates = [];
 
-    const finishWithBeam = () => {
-      let bestCombo = beam[0];
-      let bestScore = evaluateCombo(entries, bestCombo);
-      for (let i = 1; i < beam.length; i += 1) {
-        const score = evaluateCombo(entries, beam[i]);
-        if (score > bestScore) {
-          bestScore = score;
-          bestCombo = beam[i];
+    const createBeamRunner = (useIslandLookahead) => {
+      let beam = [[]];
+      let index = 0;
+      let prefixIndex = 0;
+      let optionIndex = 0;
+      let prefixOptions = null;
+      let candidates = [];
+
+      const finishEntry = () => {
+        const ranked = candidates
+          .map((candidate) => ({
+            combo: candidate.combo,
+            score: candidate.score,
+            enablers: comboEnablerCount(entries, candidate.combo, requirements),
+            signature: beamSignature(entries, candidate.combo, requirements),
+          }))
+          .sort((a, b) => b.score - a.score || b.enablers - a.enablers);
+
+        const chosen = [];
+        const chosenSet = new Set();
+        const seenSignatures = new Set();
+        for (const candidate of ranked) {
+          if (seenSignatures.has(candidate.signature)) {
+            continue;
+          }
+          seenSignatures.add(candidate.signature);
+          chosen.push(candidate);
+          chosenSet.add(candidate);
+          if (chosen.length >= BEAM_WIDTH) {
+            break;
+          }
         }
-      }
+        if (chosen.length < BEAM_WIDTH) {
+          for (const candidate of ranked) {
+            if (chosenSet.has(candidate)) {
+              continue;
+            }
+            chosen.push(candidate);
+            chosenSet.add(candidate);
+            if (chosen.length >= BEAM_WIDTH) {
+              break;
+            }
+          }
+        }
+
+        beam = chosen.map((candidate) => candidate.combo.slice(0, index + 1));
+        candidates = [];
+        index += 1;
+        prefixIndex = 0;
+        optionIndex = 0;
+        prefixOptions = null;
+        return index >= totalEntries;
+      };
+
+      const process = (deadline) => {
+        while (nowMs() < deadline) {
+          if (prefixIndex >= beam.length) {
+            if (finishEntry()) {
+              return true;
+            }
+            continue;
+          }
+
+          const prefix = beam[prefixIndex];
+          if (!prefixOptions) {
+            const comboForOptions = new Array(totalEntries).fill(undefined);
+            for (let i = 0; i < prefix.length; i += 1) {
+              comboForOptions[i] = prefix[i];
+            }
+            prefixOptions = optionsForEntry(entries, index, comboForOptions, handCards);
+          }
+
+          const option = prefixOptions[optionIndex];
+          const partial = prefix.concat([option]);
+          const combo = new Array(totalEntries).fill(undefined);
+          for (let i = 0; i < partial.length; i += 1) {
+            combo[i] = partial[i];
+          }
+
+          let score;
+          if (useIslandLookahead && islandIndex >= 0 && index < islandIndex) {
+            score = -Infinity;
+            const islandOptions = islandOptionsForCombo(entries, combo, handCards);
+            for (const islandOption of islandOptions) {
+              combo[islandIndex] = islandOption;
+              score = Math.max(score, evaluateCombo(entries, combo));
+            }
+            combo[islandIndex] = undefined;
+          } else {
+            score = evaluateCombo(entries, combo);
+          }
+
+          candidates.push({ combo, score });
+          optionIndex += 1;
+          if (optionIndex >= prefixOptions.length) {
+            optionIndex = 0;
+            prefixIndex += 1;
+            prefixOptions = null;
+          }
+        }
+
+        if (prefixIndex >= beam.length && finishEntry()) {
+          return true;
+        }
+        return index >= totalEntries;
+      };
+
+      const finalize = () => {
+        let bestCombo = beam[0];
+        let bestScore = evaluateCombo(entries, bestCombo);
+        for (let i = 1; i < beam.length; i += 1) {
+          const score = evaluateCombo(entries, beam[i]);
+          if (score > bestScore) {
+            bestScore = score;
+            bestCombo = beam[i];
+          }
+        }
+        return { combo: bestCombo, score: bestScore };
+      };
+
+      return { process, finalize };
+    };
+
+    const runners = [createBeamRunner(true), createBeamRunner(false)];
+    let runnerIndex = 0;
+    let bestScore = -Infinity;
+    let bestCombo = null;
+
+    const finishAll = () => {
       activeOptimization = null;
       optimizing = false;
       applyBestCombo(entries, bestCombo);
@@ -1008,117 +1121,33 @@ var playerCount = 2;
       showOptimizationToast('beam');
     };
 
-    const finishEntry = () => {
-      const ranked = candidates
-        .map((candidate) => ({
-          combo: candidate.combo,
-          score: candidate.score,
-          enablers: comboEnablerCount(entries, candidate.combo, requirements),
-          signature: beamSignature(entries, candidate.combo, requirements),
-        }))
-        .sort((a, b) => b.score - a.score || b.enablers - a.enablers);
-
-      const chosen = [];
-      const chosenSet = new Set();
-      const seenSignatures = new Set();
-      for (const candidate of ranked) {
-        if (seenSignatures.has(candidate.signature)) {
-          continue;
-        }
-        seenSignatures.add(candidate.signature);
-        chosen.push(candidate);
-        chosenSet.add(candidate);
-        if (chosen.length >= BEAM_WIDTH) {
-          break;
-        }
-      }
-      if (chosen.length < BEAM_WIDTH) {
-        for (const candidate of ranked) {
-          if (chosenSet.has(candidate)) {
-            continue;
-          }
-          chosen.push(candidate);
-          chosenSet.add(candidate);
-          if (chosen.length >= BEAM_WIDTH) {
-            break;
-          }
-        }
-      }
-
-      beam = chosen.map((candidate) => candidate.combo.slice(0, index + 1));
-      candidates = [];
-      index += 1;
-      prefixIndex = 0;
-      optionIndex = 0;
-
-      if (index >= totalEntries) {
-        finishWithBeam();
-        return true;
-      }
-      return false;
-    };
-
     const processChunk = () => {
       if (!activeOptimization || activeOptimization.signature !== signature) {
         return;
       }
 
-      const start = nowMs();
-      while (nowMs() - start < AUTO_CHUNK_BUDGET_MS) {
-        if (prefixIndex >= beam.length) {
-          if (finishEntry()) {
-            return;
-          }
-          prefixOptions = null;
-          continue;
+      const deadline = nowMs() + AUTO_CHUNK_BUDGET_MS;
+      while (runnerIndex < runners.length) {
+        const runner = runners[runnerIndex];
+        const done = runner.process(deadline);
+        if (!done) {
+          break;
         }
-
-        const prefix = beam[prefixIndex];
-        if (!prefixOptions) {
-          const comboForOptions = new Array(totalEntries).fill(undefined);
-          for (let i = 0; i < prefix.length; i += 1) {
-            comboForOptions[i] = prefix[i];
-          }
-          prefixOptions = optionsForEntry(entries, index, comboForOptions, handCards);
+        const result = runner.finalize();
+        if (result.score > bestScore) {
+          bestScore = result.score;
+          bestCombo = result.combo;
         }
-
-        const option = prefixOptions[optionIndex];
-        const partial = prefix.concat([option]);
-        const combo = new Array(totalEntries).fill(undefined);
-        for (let i = 0; i < partial.length; i += 1) {
-          combo[i] = partial[i];
-        }
-
-        let score;
-        if (islandIndex >= 0 && index < islandIndex) {
-          score = -Infinity;
-          const islandOptions = islandOptionsForCombo(entries, combo, handCards);
-          for (const islandOption of islandOptions) {
-            combo[islandIndex] = islandOption;
-            score = Math.max(score, evaluateCombo(entries, combo));
-          }
-          combo[islandIndex] = undefined;
-        } else {
-          score = evaluateCombo(entries, combo);
-        }
-
-        candidates.push({ combo, score });
-        optionIndex += 1;
-        if (optionIndex >= prefixOptions.length) {
-          optionIndex = 0;
-          prefixIndex += 1;
-          prefixOptions = null;
+        runnerIndex += 1;
+        if (nowMs() >= deadline) {
+          break;
         }
       }
 
-      if (prefixIndex >= beam.length && finishEntry()) {
+      if (runnerIndex >= runners.length) {
+        finishAll();
         return;
       }
-      if (index >= totalEntries) {
-        finishWithBeam();
-        return;
-      }
-
       activeOptimization.timer = scheduleYield(processChunk);
     };
 
