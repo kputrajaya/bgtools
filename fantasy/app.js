@@ -344,27 +344,7 @@ var playerCount = 2;
       return options;
     }
 
-    if (card.id === 'FR09') {
-      const hasBook = handCards.some((candidate) => candidate.id === BOOK_OF_CHANGES);
-      return [
-        undefined,
-        ...handCards
-          .filter(
-            (candidate) =>
-              candidate.id !== card.id &&
-              candidate.id !== BOOK_OF_CHANGES &&
-              (hasBook ||
-                candidate.suit === 'flood' ||
-                candidate.suit === 'flame' ||
-                candidate.id === 'FR55' ||
-                candidate.id === 'FR52' ||
-                candidate.id === 'CH23' ||
-                candidate.id === 'FR53')
-          )
-          .map((candidate) => [candidate.id]),
-      ];
-    }
-
+// Island options are computed per combo in finalize/enumeration.
     if (card.id === 'FR53' || card.id === ANGEL) {
       return [
         undefined,
@@ -472,7 +452,8 @@ var playerCount = 2;
     hideToast();
   }
 
-  function prepareOptimization() {
+  // Stage 1: prune equivalent action options before counting paths.
+  function pruneOptimizationOptions() {
     resetBookDraft();
     const handCards = hand.cards();
     const requirements = analyzeHandRequirements(handCards);
@@ -485,13 +466,127 @@ var playerCount = 2;
       entries.push(...entries.splice(islandIndex, 1));
     }
 
-    const totalCombos = entries.reduce((total, entry) => total * entry.options.length, 1);
     return {
-      entries: entries.length ? entries : [],
+      entries,
       handCards,
       requirements,
-      totalCombos: entries.length ? totalCombos : 0,
+      totalCombos: 0,
     };
+  }
+
+  function productOptionCounts(entries, excludedIds) {
+    let total = 1;
+    for (const entry of entries) {
+      if (!excludedIds.has(entry.id)) {
+        total *= entry.options.length;
+      }
+    }
+    return total;
+  }
+
+  // Stage 2: count exact pruned paths, including dependent Island options.
+  function finalizeOptimizationPaths(plan) {
+    const { entries, handCards } = plan;
+    if (!entries.length) {
+      plan.totalCombos = 0;
+      return plan;
+    }
+
+    const islandEntry = entries.find((entry) => entry.id === 'FR09');
+    if (!islandEntry) {
+      plan.totalCombos = productOptionCounts(entries, new Set());
+      return plan;
+    }
+
+    const nonIsland = entries.filter((entry) => entry.id !== 'FR09');
+    const nonIslandTotal = productOptionCounts(nonIsland, new Set());
+    const bookEntry = nonIsland.find((entry) => entry.id === BOOK_OF_CHANGES);
+    const bookOptions = bookEntry ? bookEntry.options : [undefined];
+    const bookTotal = bookOptions.length;
+    const entryById = new Map(nonIsland.map((entry) => [entry.id, entry]));
+    let islandTargetPaths = 0;
+
+    for (const candidate of handCards) {
+      if (candidate.id === 'FR09' || candidate.id === BOOK_OF_CHANGES) {
+        continue;
+      }
+      if (candidate.id === 'FR55') {
+        islandTargetPaths += nonIslandTotal;
+        continue;
+      }
+
+      const rawSuit = candidate.card ? candidate.card.suit : candidate.suit;
+      let bookTargetCount = 0;
+      let bookValidCount = 0;
+      for (const option of bookOptions) {
+        if (!Array.isArray(option) || option[0] !== candidate.id) {
+          continue;
+        }
+        bookTargetCount += 1;
+        if (option[1] === 'flood' || option[1] === 'flame') {
+          bookValidCount += 1;
+        }
+      }
+      const bookNotTargetCount = bookTotal - bookTargetCount;
+
+      if (['FR51', 'FR52', 'CH22', 'CH23'].includes(candidate.id)) {
+        const copyEntry = entryById.get(candidate.id);
+        if (!copyEntry) {
+          continue;
+        }
+        const copyOptions = copyEntry.options;
+        const copyFloodOrFlame = copyOptions.filter((option) => {
+          if (!Array.isArray(option) || !option[0]) {
+            return false;
+          }
+          const target = byId.get(option[0]);
+          return target && (target.suit === 'flood' || target.suit === 'flame');
+        }).length;
+        const targetCombos = bookValidCount * copyOptions.length + bookNotTargetCount * copyFloodOrFlame;
+        const otherCount = productOptionCounts(nonIsland, new Set([BOOK_OF_CHANGES, candidate.id]));
+        islandTargetPaths += targetCombos * otherCount;
+        continue;
+      }
+
+      if (candidate.id === 'FR53') {
+        const doppelEntry = entryById.get('FR53');
+        if (!doppelEntry) {
+          continue;
+        }
+        const doppelOptions = doppelEntry.options;
+        const doppelFloodOrFlame = doppelOptions.filter((option) => {
+          if (!Array.isArray(option) || !option[0]) {
+            return false;
+          }
+          const target = byId.get(option[0]);
+          return target && (target.suit === 'flood' || target.suit === 'flame');
+        }).length;
+        const targetCombos = bookValidCount * doppelOptions.length + bookNotTargetCount * doppelFloodOrFlame;
+        const otherCount = productOptionCounts(nonIsland, new Set([BOOK_OF_CHANGES, 'FR53']));
+        islandTargetPaths += targetCombos * otherCount;
+        continue;
+      }
+
+      const rawValid = rawSuit === 'flood' || rawSuit === 'flame';
+      const validBookChoices = bookValidCount + (rawValid ? bookNotTargetCount : 0);
+      const otherCount = productOptionCounts(nonIsland, new Set([BOOK_OF_CHANGES]));
+      islandTargetPaths += validBookChoices * otherCount;
+    }
+
+    plan.totalCombos = nonIslandTotal + islandTargetPaths;
+    return plan;
+  }
+
+  function chooseOptimizationStrategy(plan) {
+    return plan.totalCombos > AUTO_OPTIMIZE_LIMIT ? 'beam' : 'exact';
+  }
+
+  function executeOptimization(plan, strategy, signature) {
+    if (strategy === 'beam') {
+      startBeamOptimization(plan, signature);
+    } else {
+      startAsyncOptimization(plan, signature);
+    }
   }
 
   function effectiveSuitWithActions(candidate, actionById, handCards) {
@@ -838,16 +933,14 @@ var playerCount = 2;
   }
 
   function optimizeInputActions(signature) {
-    const plan = prepareOptimization();
-    if (!plan.totalCombos) {
+    const plan = pruneOptimizationOptions();
+    if (!plan.entries.length) {
       return needsDiscardSelection() ? 'warning' : null;
     }
 
-    if (plan.totalCombos > AUTO_OPTIMIZE_LIMIT) {
-      startBeamOptimization(plan, signature);
-    } else {
-      startAsyncOptimization(plan, signature);
-    }
+    finalizeOptimizationPaths(plan);
+    const strategy = chooseOptimizationStrategy(plan);
+    executeOptimization(plan, strategy, signature);
     return null;
   }
 
