@@ -170,10 +170,15 @@ var playerCount = 2;
             font-size: 0.78rem;
             font-weight: 650;
             cursor: pointer;
+            transition: background 120ms ease, border-color 120ms ease, transform 120ms ease;
           }
           button:hover {
             border-color: var(--accent, #a62f2f);
             background: #fff;
+            transform: translateY(-1px);
+          }
+          button:active {
+            transform: translateY(0);
           }
           button[type="submit"] {
             border-color: var(--accent, #a62f2f);

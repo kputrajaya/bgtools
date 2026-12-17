@@ -538,12 +538,18 @@ p {
   font-size: 0.78rem;
   font-weight: 650;
   cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, transform 120ms ease;
 }
 
 .settings-close:hover {
   border-color: var(--accent-dark);
   color: #fff;
   background: var(--accent-dark);
+  transform: translateY(-1px);
+}
+
+.settings-close:active {
+  transform: translateY(0);
 }
 
 .toast {
