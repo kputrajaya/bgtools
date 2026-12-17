@@ -1716,7 +1716,7 @@ var playerCount = 2;
   });
 
   els.codes.addEventListener('click', () => {
-    const input = window.prompt('Card numbers (space or symbol separated):');
+    const input = window.prompt('Input card numbers, space separated');
     if (input === null) {
       return;
     }
