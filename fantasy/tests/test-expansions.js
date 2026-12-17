@@ -67,8 +67,7 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
   clickMain('FR21');
   assert.equal(score(), '56', 'Wildfire blanks Knights before Angel action');
   let angel = document.querySelector('[data-angel-card="CH08"]');
-  assert.ok(angel, 'Angel has a protect selector');
-  assert.equal(angel.disabled, true, 'Angel input locked before full hand');
+  assert.equal(angel, null, 'Angel action control hidden before full hand');
   ['FR43', 'FR46', 'FR44', 'FR42', 'FR19'].forEach(clickMain);
   await waitForOptimization(dom);
   assert.equal(count(), '8 / 8');

@@ -40,9 +40,7 @@ const { loadAppFromFile, waitForOptimization, openCodesDialog, submitCodes, canc
   document.getElementById('reset').click();
   pick('FR21', 'FR31', 'FR32', 'FR22', 'FR25', 'FR53');
   let doppelSelect = document.querySelector('[data-doppel-card="FR53"]');
-  assert.ok(doppelSelect, 'Doppelgänger has a hand-copy selector');
-  assert.equal(doppelSelect.disabled, true, 'inputs disabled before hand is full');
-  assert.equal(doppelSelect.value, '', 'no action chosen before full hand');
+  assert.equal(doppelSelect, null, 'action controls hidden before hand is full');
   pick('FR36');
   assert.equal(score(), '…', 'score shows ellipsis while optimizing');
   await waitForOptimization(dom);
@@ -66,8 +64,7 @@ const { loadAppFromFile, waitForOptimization, openCodesDialog, submitCodes, canc
   pick('FR08', 'FR09', 'FR21', 'FR19');
   assert.equal(score(), '57', 'Great Flood blanks Knights before Island action');
   let islandSelect = document.querySelector('[data-island-card="FR09"]');
-  assert.ok(islandSelect, 'Island has a penalty-target selector');
-  assert.equal(islandSelect.disabled, true, 'Island input locked before full hand');
+  assert.equal(islandSelect, null, 'Island action control hidden before full hand');
   pick('FR43', 'FR38', 'FR42');
   await waitForOptimization(dom);
   assert.equal(count(), '7 / 7');
@@ -79,15 +76,14 @@ const { loadAppFromFile, waitForOptimization, openCodesDialog, submitCodes, canc
   islandSelect.dispatchEvent(new Event('change', { bubbles: true }));
   assert.equal(score(), '71', 'manual Island override respected');
   click('FR42');
-  assert.equal(document.querySelector('[data-island-card="FR09"]').disabled, true, 'input locks again below full hand');
-  assert.equal(document.querySelector('[data-island-card="FR09"]').value, '');
+  assert.equal(document.querySelector('[data-island-card="FR09"]'), null, 'action control hides again below full hand');
 
   // Book of Changes retargets a card's suit.
   document.getElementById('reset').click();
   pick('FR49', 'FR11', 'FR10', 'FR19');
   assert.equal(score(), '66', 'base score before Book of Changes');
   let bookCard = document.querySelector('[data-book-card]');
-  assert.equal(bookCard.disabled, true, 'Book inputs locked before full hand');
+  assert.equal(bookCard, null, 'Book action control hidden before full hand');
   pick('FR43', 'FR46', 'FR44');
   await waitForOptimization(dom);
   assert.equal(count(), '7 / 7');
@@ -120,7 +116,7 @@ const { loadAppFromFile, waitForOptimization, openCodesDialog, submitCodes, canc
   pick('FR17', 'FR49', 'FR03', 'FR51');
   assert.equal(score(), '13', 'base score before Shapeshifter copy');
   let copySelect = document.querySelector('[data-copy-card="FR51"]');
-  assert.equal(copySelect.disabled, true, 'Shapeshifter input locked before full hand');
+  assert.equal(copySelect, null, 'Shapeshifter action control hidden before full hand');
   pick('FR43', 'FR46', 'FR44');
   await waitForOptimization(dom);
   assert.equal(count(), '7 / 7');
@@ -212,12 +208,13 @@ const { loadAppFromFile, waitForOptimization, openCodesDialog, submitCodes, canc
 
   // Island target list is limited to currently effective Flood/Flame/Phoenix cards.
   document.getElementById('reset').click();
-  pick('FR09', 'FR49', 'FR01', 'FR19');
+  pick('FR09', 'FR49', 'FR01', 'FR19', 'FR43', 'FR46', 'FR44');
   const islandOptionsSelect = document.querySelector('[data-island-card="FR09"]');
   const islandValues = [...islandOptionsSelect.options].map((option) => option.value);
   assert.equal(islandValues.includes('FR19'), true, 'Lightning is valid Island target');
   assert.equal(islandValues.includes('FR49'), false, 'Book is not offered as Island target');
   assert.equal(islandValues.includes('FR01'), false, 'unmodified Mountain is not offered as Island target');
+  await waitForOptimization(dom);
 
   console.log('All UI assertions passed.');
   dom.window.close();

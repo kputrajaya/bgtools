@@ -1368,7 +1368,13 @@ var playerCount = 2;
     );
   }
 
-  function actionMarkup(card, baseCard, selected, locked) {
+  function actionMarkup(card, baseCard, selected, locked, showActions) {
+    if (card.referencesPlayerCount) {
+      return playerCountActionMarkup(card);
+    }
+    if (!showActions) {
+      return '';
+    }
     if (card.id === 'FR51' || card.id === 'FR52' || card.id === 'CH22' || card.id === 'CH23') {
       return copyActionMarkup(card, baseCard, locked);
     }
@@ -1383,9 +1389,6 @@ var playerCount = 2;
     }
     if (card.id === ANGEL) {
       return angelActionMarkup(card, selected, locked);
-    }
-    if (card.referencesPlayerCount) {
-      return playerCountActionMarkup(card);
     }
     return '';
   }
@@ -1424,7 +1427,7 @@ var playerCount = 2;
     `;
   }
 
-  function handCardMarkup(card, selectedMap, handCards, locked) {
+  function handCardMarkup(card, selectedMap, handCards, locked, showActions) {
     const selectedCard = selectedMap.get(card.id);
     const isSelected = Boolean(selectedCard);
     const canAdd = isSelected || hand._canAdd(card);
@@ -1434,7 +1437,7 @@ var playerCount = 2;
       canAdd,
       points: isSelected ? selectedCard.points() : undefined,
     });
-    const action = isSelected ? actionMarkup(selectedCard, card, handCards, locked) : '';
+    const action = isSelected ? actionMarkup(selectedCard, card, handCards, locked, showActions) : '';
 
     return button + action;
   }
@@ -1455,14 +1458,14 @@ var playerCount = 2;
     `;
   }
 
-  function renderCatalog(selected, handCards, locked) {
+  function renderCatalog(selected, handCards, locked, showActions) {
     const selectedMap = new Map(selected.map((card) => [card.id, card]));
 
     els.categories.innerHTML = regularSuits
       .map((suit) => {
         const pills = regularCardsBySuit
           .get(suit)
-          .map((card) => handCardMarkup(card, selectedMap, handCards, locked))
+          .map((card) => handCardMarkup(card, selectedMap, handCards, locked, showActions))
           .join('');
 
         return categoryMarkup(suit, pills, 'catalog');
@@ -1470,7 +1473,7 @@ var playerCount = 2;
       .join('');
   }
 
-  function renderCursedItems(selected, handCards, locked) {
+  function renderCursedItems(selected, handCards, locked, showActions) {
     const enabled = els.expansions.value === 'items' || els.expansions.value === 'both';
 
     els.cursedPanel.hidden = !enabled;
@@ -1486,7 +1489,7 @@ var playerCount = 2;
     els.cursedCount.textContent = String(selectedItems.length);
 
     const pills = itemCards
-      .map((card) => handCardMarkup(card, selectedMap, handCards, locked))
+      .map((card) => handCardMarkup(card, selectedMap, handCards, locked, showActions))
       .join('');
 
     els.cursedCategories.innerHTML = `<div class="pills" role="group" aria-label="Cursed items">${pills}</div>`;
@@ -1956,7 +1959,7 @@ var playerCount = 2;
     }
   }
 
-  function refreshActionControls(selected, handCards, locked) {
+  function refreshActionControls(selected, handCards, locked, showActions) {
     for (const card of selected) {
       const baseCard = byId.get(card.id);
       if (!baseCard) {
@@ -1964,7 +1967,7 @@ var playerCount = 2;
       }
       const container = card.cursedItem ? els.cursedCategories : els.categories;
       const oldAction = container.querySelector(`[data-action-for="${card.id}"]`);
-      const markup = actionMarkup(card, baseCard, handCards, locked);
+      const markup = actionMarkup(card, baseCard, handCards, locked, showActions);
 
       if (markup) {
         const template = document.createElement('div');
@@ -2014,12 +2017,12 @@ var playerCount = 2;
     const structureKey = renderStructureKey();
     if (structureKey !== lastRenderStructure) {
       lastRenderStructure = structureKey;
-      renderCatalog(selected, handCards, inputsLocked);
-      renderCursedItems(selected, handCards, inputsLocked);
+      renderCatalog(selected, handCards, inputsLocked, isFull);
+      renderCursedItems(selected, handCards, inputsLocked, isFull);
       renderDiscard();
     } else {
       refreshSelectedPoints(selected);
-      refreshActionControls(selected, handCards, inputsLocked);
+      refreshActionControls(selected, handCards, inputsLocked, isFull);
     }
 
     fitInlineSelects();
