@@ -123,7 +123,7 @@ p {
   min-width: 3.4rem;
   border: 1px solid var(--line);
   color: var(--ink);
-  background: var(--panel);
+  background: var(--bg);
   font-weight: 600;
   font-style: normal;
   cursor: default;
