@@ -69,6 +69,7 @@ const { loadAppFromFile, waitForOptimization } = require('./helpers');
   assert.ok(angel, 'Angel has a protect selector');
   assert.equal(angel.disabled, true, 'Angel input locked before full hand');
   ['FR43', 'FR46', 'FR44', 'FR42', 'FR19'].forEach(clickMain);
+  await waitForOptimization(dom);
   assert.equal(count(), '8 / 8');
   angel = document.querySelector('[data-angel-card="CH08"]');
   assert.equal(angel.disabled, false, 'Angel input enabled at full hand');

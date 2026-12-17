@@ -16,8 +16,7 @@ var playerCount = 2;
   const ANGEL = 'CH08';
   const DEFAULT_PLAYER_COUNT = 2;
   const MAX_DISCARD_SIZE = 30;
-  const AUTO_OPTIMIZE_LIMIT = 5000;
-  const AUTO_ASYNC_THRESHOLD = 500;
+  const AUTO_OPTIMIZE_LIMIT = 10000;
   const AUTO_CHUNK_BUDGET_MS = 8;
   const BEAM_WIDTH = 50;
   const DETAIL_DELAY = 500;
@@ -534,21 +533,6 @@ var playerCount = 2;
     }
   }
 
-  function runSyncExhaustiveOptimization({ entries, handCards }) {
-    let bestCombo = null;
-    let bestScore = -Infinity;
-
-    for (const combo of enumerateCombos(entries, handCards)) {
-      const score = evaluateCombo(entries, combo);
-      if (score > bestScore) {
-        bestScore = score;
-        bestCombo = combo;
-      }
-    }
-
-    applyBestCombo(entries, bestCombo);
-  }
-
   function startAsyncOptimization({ entries, handCards }, signature) {
     const iterator = enumerateCombos(entries, handCards);
     let bestScore = -Infinity;
@@ -710,16 +694,10 @@ var playerCount = 2;
 
     if (plan.totalCombos > AUTO_OPTIMIZE_LIMIT) {
       startBeamOptimization(plan, signature);
-      return null;
-    }
-
-    if (plan.totalCombos > AUTO_ASYNC_THRESHOLD) {
+    } else {
       startAsyncOptimization(plan, signature);
-      return null;
     }
-
-    runSyncExhaustiveOptimization(plan);
-    return 'exact';
+    return null;
   }
 
   function showOptimizationToast(mode) {
