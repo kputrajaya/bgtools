@@ -432,7 +432,7 @@ var playerCount = 2;
   };
 
   let lastAutoSignature = null;
-  let setupPending = false;
+  let needsInitialSettings = false;
   let activeOptimization = null;
   let optimizing = false;
   let toastTimer = null;
@@ -1805,10 +1805,12 @@ var playerCount = 2;
 
   function loadStateFromUrl() {
     const params = new URLSearchParams(window.location.search);
-    const parsedMode = expansionModeFromParam(params.get('m'));
-    const mode = parsedMode || 'core';
+    const rawMode = params.get('m');
     const rawPlayerCount = params.get('p');
+    const modeText = rawMode == null ? '' : rawMode.trim();
     const playerCountText = rawPlayerCount == null ? '' : rawPlayerCount.trim();
+    const parsedMode = expansionModeFromParam(rawMode);
+    const mode = parsedMode || 'core';
     const playerCountValue = Number(playerCountText);
     const hasValidPlayerCount =
       playerCountText !== '' &&
@@ -1816,7 +1818,7 @@ var playerCount = 2;
       playerCountValue >= 2 &&
       playerCountValue <= 6;
 
-    setupPending = !parsedMode || !hasValidPlayerCount;
+    needsInitialSettings = modeText === '' || playerCountText === '';
 
     els.expansions.value = mode;
     applyExpansionMode(mode);
@@ -1861,10 +1863,6 @@ var playerCount = 2;
   }
 
   function updateUrl() {
-    if (setupPending) {
-      return;
-    }
-
     const params = [];
     const mode = els.expansions.value;
     const handCards = selectedCards();
@@ -2341,11 +2339,8 @@ var playerCount = 2;
     els.settingsDialog.hidden = false;
     els.settingsClose.focus({ preventScroll: true });
   };
-  const closeSettings = (force = false) => {
+  const closeSettings = () => {
     if (els.settingsDialog.hidden) {
-      return;
-    }
-    if (setupPending && !force) {
       return;
     }
     els.settingsDialog.hidden = true;
@@ -2360,15 +2355,7 @@ var playerCount = 2;
     settingsPreviousFocus = null;
   };
   els.settings.addEventListener('click', openSettings);
-  els.settingsClose.addEventListener('click', () => {
-    if (!setupPending) {
-      closeSettings();
-      return;
-    }
-    setupPending = false;
-    closeSettings(true);
-    render();
-  });
+  els.settingsClose.addEventListener('click', closeSettings);
   els.settingsDialog.addEventListener('pointerdown', (event) => {
     if (event.target === els.settingsDialog) {
       closeSettings();
@@ -2603,7 +2590,7 @@ var playerCount = 2;
   syncTopbarHeight();
   loadStateFromUrl();
   render();
-  if (setupPending) {
+  if (needsInitialSettings) {
     openSettings();
   }
 })();

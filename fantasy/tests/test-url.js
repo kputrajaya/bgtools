@@ -111,7 +111,7 @@ function startServer() {
   assert.ok(coreSix.window.document.querySelector('#categories [data-card-id="FR06"].is-selected'), 'core #6 is FR06');
   const suitsSix = await loadAppFromUrl(`${base}?m=s&c=6`);
   assert.ok(suitsSix.window.document.querySelector('#categories [data-card-id="CH17"].is-selected'), 'Suits #6 is CH17');
-  assert.equal(suitsSix.window.location.search, '?m=s&c=6', 'URL keeps physical digit');
+  assert.equal(suitsSix.window.location.search, '?m=s&p=2&c=6', 'URL keeps physical digit with explicit p');
 
   // Add keeps current mode, ignores out-of-mode cards, and URL always carries m/p.
   const codesDom = await loadAppFromUrl(base);
