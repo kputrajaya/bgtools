@@ -983,6 +983,7 @@ var playerCount = 2;
     }
 
     const totalEntries = entries.length;
+    const islandIndex = entries.findIndex((entry) => entry.id === 'FR09');
     let beam = [[]];
     let index = 0;
     let prefixIndex = 0;
@@ -1088,7 +1089,20 @@ var playerCount = 2;
           combo[i] = partial[i];
         }
 
-        candidates.push({ combo, score: evaluateCombo(entries, combo) });
+        let score;
+        if (islandIndex >= 0 && index < islandIndex) {
+          score = -Infinity;
+          const islandOptions = islandOptionsForCombo(entries, combo, handCards);
+          for (const islandOption of islandOptions) {
+            combo[islandIndex] = islandOption;
+            score = Math.max(score, evaluateCombo(entries, combo));
+          }
+          combo[islandIndex] = undefined;
+        } else {
+          score = evaluateCombo(entries, combo);
+        }
+
+        candidates.push({ combo, score });
         optionIndex += 1;
         if (optionIndex >= prefixOptions.length) {
           optionIndex = 0;

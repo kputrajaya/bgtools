@@ -134,6 +134,11 @@ function startServer() {
   assert.equal(codesParams.get('i'), null, 'no items encoded in Suits mode');
   assert.equal(codesParams.get('c').split(',').includes('3'), false, 'replaced Land Bell Tower stays out of URL');
 
+  // Beam lookahead sees Island clearing Great Flood penalty before final Island step.
+  const greatFloodDom = await loadAppFromUrl(`${base}?m=a&c=8,9,16,17,51,53,54,55,62&i=85`);
+  await waitForOptimization(greatFloodDom, 60000);
+  assert.equal(greatFloodDom.window.document.getElementById('score').textContent, '227', 'beam finds 227 with Island lookahead');
+
   // Optimizer finds Candle + Wildfire synergy through neutral enabler actions.
   const candleDom = await loadAppFromUrl(`${base}?c=51,9,55,54,53,17,16`);
   await waitForOptimization(candleDom, 60000);
@@ -167,6 +172,7 @@ function startServer() {
   noSuitsDom.window.close();
   portalDom.window.close();
   candleDom.window.close();
+  greatFloodDom.window.close();
   server.close();
 })().catch((error) => {
   console.error(error);
