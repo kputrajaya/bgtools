@@ -265,15 +265,67 @@ var playerCount = 2;
     hand.cardsInHand[cardId] = new CardInHand(card.card, actionData);
   }
 
-  function inputActionOptions(card, handCards) {
+  function analyzeHandRequirements(handCards) {
+    const relevantNames = new Set();
+    const referencedNames = new Set();
+    const requiredSuits = new Set();
+    const allNames = regularCards.map((card) => card.name);
+
+    for (const card of handCards) {
+      relevantNames.add(card.name);
+      const definition = card.card || {};
+      for (const name of definition.relatedCards || []) {
+        referencedNames.add(name);
+        relevantNames.add(name);
+      }
+      if (!['FR51', 'FR52', 'CH22', 'CH23'].includes(card.id)) {
+        const suits = definition.relatedSuits || [];
+        if (suits.length < regularSuits.length) {
+          for (const suit of suits) {
+            requiredSuits.add(suit);
+          }
+        }
+      }
+
+      const sources = ['bonusScore', 'penaltyScore', 'blanks', 'blankedIf', 'clearsPenalty']
+        .map((key) => (typeof definition[key] === 'function' ? definition[key].toString() : ''))
+        .filter(Boolean);
+      if (sources.length) {
+        for (const name of allNames) {
+          if (referencedNames.has(name)) {
+            continue;
+          }
+          if (sources.some((source) => source.includes(`'${name}'`) || source.includes(`"${name}"`))) {
+            referencedNames.add(name);
+            relevantNames.add(name);
+          }
+        }
+      }
+    }
+
+    return { relevantNames, referencedNames, requiredSuits };
+  }
+
+  function inputActionOptions(card, handCards, requirements) {
     if (['FR51', 'FR52', 'CH22', 'CH23'].includes(card.id)) {
       const relatedSuits = card.card.relatedSuits;
-      return [
-        undefined,
-        ...sortedRegularCards
-          .filter((candidate) => relatedSuits.includes(candidate.suit))
-          .map((candidate) => [candidate.id]),
-      ];
+      const allowed = sortedRegularCards.filter((candidate) => relatedSuits.includes(candidate.suit));
+      const keptIds = [];
+      const genericCounts = new Map();
+
+      for (const candidate of allowed) {
+        if (requirements.relevantNames.has(candidate.name)) {
+          keptIds.push(candidate.id);
+          continue;
+        }
+        const genericCount = genericCounts.get(candidate.suit) || 0;
+        if (genericCount < 2) {
+          keptIds.push(candidate.id);
+          genericCounts.set(candidate.suit, genericCount + 1);
+        }
+      }
+
+      return [undefined, ...keptIds.map((id) => [id])];
     }
 
     if (card.id === BOOK_OF_CHANGES) {
@@ -423,9 +475,10 @@ var playerCount = 2;
   function prepareOptimization() {
     resetBookDraft();
     const handCards = hand.cards();
+    const requirements = analyzeHandRequirements(handCards);
     const entries = handCards
       .filter((card) => INPUT_ACTION_IDS.has(card.id))
-      .map((card) => ({ id: card.id, options: inputActionOptions(card, handCards) }));
+      .map((card) => ({ id: card.id, options: inputActionOptions(card, handCards, requirements) }));
 
     const islandIndex = entries.findIndex((entry) => entry.id === 'FR09');
     if (islandIndex >= 0) {
@@ -436,6 +489,7 @@ var playerCount = 2;
     return {
       entries: entries.length ? entries : [],
       handCards,
+      requirements,
       totalCombos: entries.length ? totalCombos : 0,
     };
   }
@@ -573,8 +627,70 @@ var playerCount = 2;
     activeOptimization.timer = scheduleYield(processChunk);
   }
 
+  function optionEnablerCount(entryId, option, requirements) {
+    if (!option) {
+      return 0;
+    }
+    if (entryId === BOOK_OF_CHANGES) {
+      const target = byId.get(option[0]);
+      if (!target) {
+        return 0;
+      }
+      return ['FR51', 'FR52', 'CH22', 'CH23', 'FR53'].includes(target.id) ||
+        requirements.referencedNames.has(target.name) ||
+        requirements.requiredSuits.has(option[1])
+        ? 1
+        : 0;
+    }
+    if (entryId === 'FR09') {
+      return 0;
+    }
+    const target = byId.get(option[0]);
+    if (!target) {
+      return 0;
+    }
+    if (entryId === 'FR53') {
+      return requirements.referencedNames.has(target.name) ? 1 : 0;
+    }
+    return requirements.requiredSuits.has(target.suit) ||
+      requirements.referencedNames.has(target.name)
+      ? 1
+      : 0;
+  }
+
+  function comboEnablerCount(entries, combo, requirements) {
+    let total = 0;
+    for (let i = 0; i < entries.length; i += 1) {
+      total += optionEnablerCount(entries[i].id, combo[i], requirements);
+    }
+    return total;
+  }
+
+  function beamOptionSignature(entryId, option, requirements) {
+    if (!option) {
+      return `${entryId}:none`;
+    }
+    if (entryId === BOOK_OF_CHANGES) {
+      return `B:${option[0]}:${option[1]}`;
+    }
+    if (entryId === 'FR09' || entryId === 'FR53') {
+      return `${entryId}:${option[0]}`;
+    }
+    const target = byId.get(option[0]);
+    if (!target) {
+      return `${entryId}:?`;
+    }
+    return `${entryId}:${target.suit}:${requirements.referencedNames.has(target.name) ? target.name : 'generic'}`;
+  }
+
+  function beamSignature(entries, combo, requirements) {
+    return combo
+      .map((option, index) => beamOptionSignature(entries[index].id, option, requirements))
+      .join('|');
+  }
+
   function startBeamOptimization(plan, signature) {
-    const { handCards } = plan;
+    const { handCards, requirements } = plan;
     const entries = plan.entries
       .filter((entry) => entry.id !== 'FR09')
       .sort(
@@ -616,8 +732,43 @@ var playerCount = 2;
     };
 
     const finishEntry = () => {
-      candidates.sort((a, b) => b.score - a.score);
-      beam = candidates.slice(0, BEAM_WIDTH).map((candidate) => candidate.combo.slice(0, index + 1));
+      const ranked = candidates
+        .map((candidate) => ({
+          combo: candidate.combo,
+          score: candidate.score,
+          enablers: comboEnablerCount(entries, candidate.combo, requirements),
+          signature: beamSignature(entries, candidate.combo, requirements),
+        }))
+        .sort((a, b) => b.score - a.score || b.enablers - a.enablers);
+
+      const chosen = [];
+      const chosenSet = new Set();
+      const seenSignatures = new Set();
+      for (const candidate of ranked) {
+        if (seenSignatures.has(candidate.signature)) {
+          continue;
+        }
+        seenSignatures.add(candidate.signature);
+        chosen.push(candidate);
+        chosenSet.add(candidate);
+        if (chosen.length >= BEAM_WIDTH) {
+          break;
+        }
+      }
+      if (chosen.length < BEAM_WIDTH) {
+        for (const candidate of ranked) {
+          if (chosenSet.has(candidate)) {
+            continue;
+          }
+          chosen.push(candidate);
+          chosenSet.add(candidate);
+          if (chosen.length >= BEAM_WIDTH) {
+            break;
+          }
+        }
+      }
+
+      beam = chosen.map((candidate) => candidate.combo.slice(0, index + 1));
       candidates = [];
       index += 1;
       prefixIndex = 0;

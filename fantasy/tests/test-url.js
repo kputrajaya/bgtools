@@ -135,6 +135,11 @@ function startServer() {
   assert.equal(codesParams.get('i'), null, 'no items encoded in Suits mode');
   assert.equal(codesParams.get('c').split(',').includes('3'), false, 'replaced Land Bell Tower stays out of URL');
 
+  // Optimizer finds Candle + Wildfire synergy through neutral enabler actions.
+  const candleDom = await loadAppFromUrl(`${base}?c=51,9,55,54,53,17,16`);
+  await waitForOptimization(candleDom, 60000);
+  assert.equal(candleDom.window.document.getElementById('score').textContent, '199', 'beam finds 199-point Candle hand');
+
   // Portal item loads before regular cards so 9-card Portal hand restores intact.
   const portalUrl = `${base}?m=a&c=1,2,4,5,7,8,9,10,11&i=85`;
   const portalDom = await loadAppFromUrl(portalUrl);
@@ -163,6 +168,7 @@ function startServer() {
   codesDom.window.close();
   noSuitsDom.window.close();
   portalDom.window.close();
+  candleDom.window.close();
   server.close();
 })().catch((error) => {
   console.error(error);
