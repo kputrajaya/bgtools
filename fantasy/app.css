@@ -527,18 +527,19 @@ p {
   justify-content: center;
   height: 2.1rem;
   padding: 0 0.8rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--accent);
   border-radius: 999px;
-  color: var(--ink);
-  background: var(--panel);
+  color: #fff;
+  background: var(--accent);
   font-size: 0.78rem;
   font-weight: 650;
   cursor: pointer;
 }
 
 .settings-close:hover {
-  border-color: var(--accent);
-  background: #fff;
+  border-color: var(--accent-dark);
+  color: #fff;
+  background: var(--accent-dark);
 }
 
 .toast {
