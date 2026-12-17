@@ -403,6 +403,7 @@ var playerCount = 2;
       }
     }
     hand.cardsInHand = nextCards;
+    clearInputActions();
 
     const nextItems = {};
     for (const item of hand.faceDownCursedItems()) {
