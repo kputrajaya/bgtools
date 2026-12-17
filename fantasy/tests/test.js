@@ -44,6 +44,7 @@ const { loadAppFromFile, waitForOptimization, openCodesDialog, submitCodes, canc
   assert.equal(doppelSelect.disabled, true, 'inputs disabled before hand is full');
   assert.equal(doppelSelect.value, '', 'no action chosen before full hand');
   pick('FR36');
+  assert.equal(score(), '…', 'score shows ellipsis while optimizing');
   await waitForOptimization(dom);
   assert.equal(count(), '7 / 7', 'seven cards selected');
   assert.equal(document.querySelector('[data-card-id="FR38"]').getAttribute('aria-disabled'), 'true', 'other cards disabled at 7');

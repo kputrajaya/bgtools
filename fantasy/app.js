@@ -1537,8 +1537,13 @@ var playerCount = 2;
       .join('');
   }
 
-  function updateHeader(score) {
-    setScoreDisplay(score);
+  function updateHeader(score, loading = false) {
+    if (loading) {
+      els.score.textContent = '…';
+      els.score.classList.remove('is-negative');
+    } else {
+      setScoreDisplay(score);
+    }
     els.count.textContent = `${hand.size()} / ${hand.limit()}`;
   }
 
@@ -2003,7 +2008,7 @@ var playerCount = 2;
     const handCards = selectedCards();
 
     normalizeBookDraft(handCards);
-    updateHeader(score);
+    updateHeader(score, optimizing);
 
     const structureKey = renderStructureKey();
     if (structureKey !== lastRenderStructure) {
