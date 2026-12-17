@@ -1,10 +1,8 @@
 const assert = require('node:assert/strict');
-const { loadAppFromFile, waitForOptimization, openCodesDialog, submitCodes, cancelCodes } = require('./helpers');
+const { loadAppFromFile, waitForOptimization, openCodesDialog, submitCodes, cancelCodes, openResetDialog, confirmReset } = require('./helpers');
 
 (async () => {
   const dom = await loadAppFromFile();
-  dom.window.confirm = () => true;
-
   const { document, Event, MouseEvent } = dom.window;
   const score = () => document.getElementById('score').textContent;
   const count = () => document.getElementById('count').textContent;
@@ -39,16 +37,24 @@ const { loadAppFromFile, waitForOptimization, openCodesDialog, submitCodes, canc
   assert.equal(score(), '49', 'removing Smoke leaves Mountain + Wildfire');
   assert.equal(count(), '2 / 7');
 
-  dom.window.confirm = () => false;
-  document.getElementById('reset').click();
-  assert.equal(score(), '49', 'cancelled confirm keeps state');
-  dom.window.confirm = () => true;
-  document.getElementById('reset').click();
+  const resetRoot = await openResetDialog(dom);
+  assert.equal(
+    resetRoot.getElementById('title').textContent,
+    'Reset selections and start a new game?',
+    'Reset opens a confirmation modal'
+  );
+  assert.equal(resetRoot.getElementById('input'), null, 'Reset modal has no input');
+  assert.equal(resetRoot.activeElement, resetRoot.getElementById('cancel'), 'Cancel focused by default');
+  resetRoot.getElementById('cancel').click();
+  await Promise.resolve();
+  assert.equal(resetRoot.getElementById('backdrop').hidden, true, 'Cancel closes Reset modal');
+  assert.equal(score(), '49', 'cancelled reset keeps state');
+  await confirmReset(dom);
   assert.equal(score(), '0');
   assert.equal(count(), '0 / 7');
 
   // Inputs stay read-only until hand is full; then auto-optimize.
-  document.getElementById('reset').click();
+  await confirmReset(dom);
   pick('FR21', 'FR31', 'FR32', 'FR22', 'FR25', 'FR53');
   let doppelSelect = document.querySelector('[data-doppel-card="FR53"]');
   assert.equal(doppelSelect, null, 'action controls hidden before hand is full');
@@ -71,7 +77,7 @@ const { loadAppFromFile, waitForOptimization, openCodesDialog, submitCodes, canc
   assert.equal(score(), '258', 'Doppelgänger copying Knights adds a fourth Army');
 
   // Island clears Great Flood's penalty, unblanking Knights.
-  document.getElementById('reset').click();
+  await confirmReset(dom);
   pick('FR08', 'FR09', 'FR21', 'FR19');
   assert.equal(score(), '57', 'Great Flood blanks Knights before Island action');
   let islandSelect = document.querySelector('[data-island-card="FR09"]');
@@ -90,7 +96,7 @@ const { loadAppFromFile, waitForOptimization, openCodesDialog, submitCodes, canc
   assert.equal(document.querySelector('[data-island-card="FR09"]'), null, 'action control hides again below full hand');
 
   // Book of Changes retargets a card's suit.
-  document.getElementById('reset').click();
+  await confirmReset(dom);
   pick('FR49', 'FR11', 'FR10', 'FR19');
   assert.equal(score(), '66', 'base score before Book of Changes');
   let bookCard = document.querySelector('[data-book-card]');
@@ -123,7 +129,7 @@ const { loadAppFromFile, waitForOptimization, openCodesDialog, submitCodes, canc
   assert.equal(score(), '105', 'Book of Changes turning Lightning into a Flood scores 105 with fillers');
 
   // Shapeshifter counts as a wizard for Candle and Bell Tower.
-  document.getElementById('reset').click();
+  await confirmReset(dom);
   pick('FR17', 'FR49', 'FR03', 'FR51');
   assert.equal(score(), '13', 'base score before Shapeshifter copy');
   let copySelect = document.querySelector('[data-copy-card="FR51"]');
@@ -143,7 +149,7 @@ const { loadAppFromFile, waitForOptimization, openCodesDialog, submitCodes, canc
   assert.equal(score(), '142', 'Shapeshifter copying a wizard scores 142 with fillers');
 
   // Necromancer grants an eighth slot once a qualifying card is present.
-  document.getElementById('reset').click();
+  await confirmReset(dom);
   pick('FR28', 'FR21', 'FR31', 'FR32', 'FR22', 'FR25', 'FR36');
   assert.equal(count(), '7 / 8', 'Necromancer raises the limit to 8');
   assert.equal(document.querySelector('[data-card-id="FR39"]').getAttribute('aria-disabled'), 'false', 'qualifying beast can be added');
@@ -172,7 +178,7 @@ const { loadAppFromFile, waitForOptimization, openCodesDialog, submitCodes, canc
   assert.equal(document.getElementById('card-detail').hidden, true, 'card detail closes on pointerdown');
 
   // Add dialog loads a hand from bottom card numbers separated by symbols.
-  document.getElementById('reset').click();
+  await confirmReset(dom);
   const dialogRoot = await openCodesDialog(dom);
   assert.equal(dialogRoot.getElementById('title').textContent, 'Input card numbers, split by spaces or symbols:');
   assert.equal(dialogRoot.getElementById('input').type, 'tel');
@@ -203,7 +209,7 @@ const { loadAppFromFile, waitForOptimization, openCodesDialog, submitCodes, canc
     'Codes keeps existing cards, ignores duplicates, and adds new ones'
   );
 
-  document.getElementById('reset').click();
+  await confirmReset(dom);
   await submitCodes(dom, '1 2 3 4 5 6 7 8 9');
   assert.equal(count(), '7 / 7', 'Codes stops at the hand limit');
   assert.deepEqual(
@@ -218,7 +224,7 @@ const { loadAppFromFile, waitForOptimization, openCodesDialog, submitCodes, canc
   assert.equal(count(), '7 / 7', 'invalid codes keep current state');
 
   // Island target list is limited to currently effective Flood/Flame/Phoenix cards.
-  document.getElementById('reset').click();
+  await confirmReset(dom);
   pick('FR09', 'FR49', 'FR01', 'FR19', 'FR43', 'FR46', 'FR44');
   const islandOptionsSelect = document.querySelector('[data-island-card="FR09"]');
   const islandValues = [...islandOptionsSelect.options].map((option) => option.value);

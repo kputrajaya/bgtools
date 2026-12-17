@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const { APP_ROOT: ROOT, loadAppFromUrl, dispatch, waitForOptimization, submitCodes } = require('./helpers');
+const { APP_ROOT: ROOT, loadAppFromUrl, dispatch, waitForOptimization, submitCodes, confirmReset } = require('./helpers');
 const MIME = {
   '.html': 'text/html',
   '.css': 'text/css',
@@ -114,7 +114,6 @@ function startServer() {
   // Codes switches on required expansions and keeps unselectable cards out of URLs.
   const codesDom = await loadAppFromUrl(base);
   const codesDoc = codesDom.window.document;
-  codesDom.window.confirm = () => true;
   const codesMode = codesDoc.getElementById('expansions');
   await submitCodes(codesDom, '1, 95');
   assert.equal(codesMode.value, 'items', 'Codes switches to Items for item code');
@@ -122,7 +121,7 @@ function startServer() {
 
   codesMode.value = 'suits';
   dispatch(codesDom, codesMode, 'change');
-  codesDoc.getElementById('reset').click();
+  await confirmReset(codesDom);
   await submitCodes(codesDom, '3, 6, 57');
   const codesParams = new URLSearchParams(codesDom.window.location.search);
   assert.equal(codesParams.get('m'), 's', 'Suits mode preserved');

@@ -65,12 +65,7 @@ var playerCount = 2;
   ]);
   const collator = new Intl.Collator('en', { sensitivity: 'base' });
 
-  class CardsInputDialog extends HTMLElement {
-    constructor() {
-      super();
-      this.attachShadow({ mode: 'open' });
-      this.shadowRoot.innerHTML = `
-        <style>
+  const DIALOG_STYLES = `
           :host {
             font-family: var(--sans, system-ui, sans-serif);
             color: var(--ink, #211d18);
@@ -102,22 +97,6 @@ var playerCount = 2;
             font-weight: 600;
             line-height: 1.5;
           }
-          input {
-            box-sizing: border-box;
-            width: 100%;
-            padding: 0.65rem 0.7rem;
-            border: 1px solid var(--line, #c9bda8);
-            border-radius: 0.65rem;
-            color: var(--ink, #211d18);
-            background: #fff;
-            font: inherit;
-            font-size: 1.05rem;
-            font-variant-numeric: tabular-nums;
-          }
-          input:focus {
-            outline: 2px solid var(--accent, #a62f2f);
-            outline-offset: 1px;
-          }
           .actions {
             display: flex;
             justify-content: flex-end;
@@ -140,6 +119,30 @@ var playerCount = 2;
             border-color: var(--accent, #a62f2f);
             color: #fff;
             background: var(--accent, #a62f2f);
+          }
+  `;
+
+  class CardsInputDialog extends HTMLElement {
+    constructor() {
+      super();
+      this.attachShadow({ mode: 'open' });
+      this.shadowRoot.innerHTML = `
+        <style>${DIALOG_STYLES}
+          input {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 0.65rem 0.7rem;
+            border: 1px solid var(--line, #c9bda8);
+            border-radius: 0.65rem;
+            color: var(--ink, #211d18);
+            background: #fff;
+            font: inherit;
+            font-size: 1.05rem;
+            font-variant-numeric: tabular-nums;
+          }
+          input:focus {
+            outline: 2px solid var(--accent, #a62f2f);
+            outline-offset: 1px;
           }
         </style>
         <div class="backdrop" id="backdrop" hidden>
@@ -202,8 +205,74 @@ var playerCount = 2;
     }
   }
 
+  class ResetConfirmDialog extends HTMLElement {
+    constructor() {
+      super();
+      this.attachShadow({ mode: 'open' });
+      this.shadowRoot.innerHTML = `
+        <style>${DIALOG_STYLES}</style>
+        <div class="backdrop" id="backdrop" hidden>
+          <form class="panel" id="form" role="dialog" aria-modal="true" aria-labelledby="title">
+            <h2 id="title">Reset selections and start a new game?</h2>
+            <div class="actions">
+              <button type="button" id="cancel">Cancel</button>
+              <button type="submit" id="submit">Reset</button>
+            </div>
+          </form>
+        </div>
+      `;
+      this.resolve = null;
+      this.previousFocus = null;
+      this.backdrop = this.shadowRoot.getElementById('backdrop');
+      this.form = this.shadowRoot.getElementById('form');
+      this.cancel = this.shadowRoot.getElementById('cancel');
+      this.cancel.addEventListener('click', () => this.close(false));
+      this.form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        this.close(true);
+      });
+      this.backdrop.addEventListener('pointerdown', (event) => {
+        if (event.target === this.backdrop) {
+          this.close(false);
+        }
+      });
+      this.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          this.close(false);
+        }
+      });
+    }
+
+    open() {
+      return new Promise((resolve) => {
+        this.resolve = resolve;
+        this.previousFocus = document.activeElement;
+        this.backdrop.hidden = false;
+        this.cancel.focus();
+      });
+    }
+
+    close(confirmed) {
+      if (!this.resolve) {
+        return;
+      }
+      const resolve = this.resolve;
+      this.resolve = null;
+      this.backdrop.hidden = true;
+      if (this.previousFocus && typeof this.previousFocus.focus === 'function') {
+        this.previousFocus.focus({ preventScroll: true });
+      }
+      this.previousFocus = null;
+      resolve(confirmed);
+    }
+  }
+
   if (typeof customElements !== 'undefined' && !customElements.get('cards-input-dialog')) {
     customElements.define('cards-input-dialog', CardsInputDialog);
+  }
+  if (typeof customElements !== 'undefined' && !customElements.get('reset-confirm-dialog')) {
+    customElements.define('reset-confirm-dialog', ResetConfirmDialog);
   }
 
   const SUIT_LABEL = {
@@ -271,6 +340,7 @@ var playerCount = 2;
     count: document.getElementById('count'),
     codes: document.getElementById('codes'),
     cardsDialog: document.getElementById('cards-input-dialog'),
+    resetDialog: document.getElementById('reset-confirm-dialog'),
     reset: document.getElementById('reset'),
     topbar: document.querySelector('.topbar'),
     page: document.querySelector('.page'),
@@ -2222,8 +2292,12 @@ var playerCount = 2;
     loadCodes(input);
   });
 
-  els.reset.addEventListener('click', () => {
-    if (!window.confirm('Reset selections and start a new game?')) {
+  els.reset.addEventListener('click', async () => {
+    if (!els.resetDialog || typeof els.resetDialog.open !== 'function') {
+      return;
+    }
+    const confirmed = await els.resetDialog.open();
+    if (!confirmed) {
       return;
     }
     clearAllState();

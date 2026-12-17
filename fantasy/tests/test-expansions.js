@@ -1,10 +1,8 @@
 const assert = require('node:assert/strict');
-const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers');
+const { loadAppFromFile, waitForOptimization, submitCodes, confirmReset } = require('./helpers');
 
 (async () => {
   const dom = await loadAppFromFile();
-  dom.window.confirm = () => true;
-
   const { document, Event } = dom.window;
   const score = () => document.getElementById('score').textContent;
   const count = () => document.getElementById('count').textContent;
@@ -16,8 +14,8 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
   const clickMain = (id) => document.querySelector(`#categories [data-card-id="${id}"]`).click();
   const clickCursed = (id) => document.querySelector(`#cursed-categories [data-card-id="${id}"]`).click();
   const clickDiscard = (id) => document.querySelector(`#discard-categories [data-card-id="${id}"]`).click();
-  const resetKeepingMode = () => {
-    document.getElementById('reset').click();
+  const resetKeepingMode = async () => {
+    await confirmReset(dom);
   };
 
   assert.equal(document.querySelectorAll('#categories .pill').length, 55, 'core set has 55 cards');
@@ -62,7 +60,7 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
   document.getElementById('settings-close').click();
 
   // Angel protects a card from blanking.
-  resetKeepingMode();
+  await resetKeepingMode();
   assert.equal(document.getElementById('player-setting').hidden, false, 'player setting stays visible after reset');
   clickMain('CH08');
   clickMain('FR16');
@@ -82,7 +80,7 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
   assert.equal(score(), '82', 'clearing Angel override removes protection');
 
   // Dark Queen reads the discard area.
-  resetKeepingMode();
+  await resetKeepingMode();
   assert.equal(document.getElementById('discard-panel').hidden, true, 'discard stays hidden without a reader');
   clickMain('CH11');
   assert.equal(document.getElementById('discard-panel').hidden, false, 'discard appears with Dark Queen selected');
@@ -101,7 +99,7 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
   assert.equal(score(), '34', 'Dark Queen + Mountain after handoff');
 
   // Full hand with a discard reader and empty discard prompts the player.
-  resetKeepingMode();
+  await resetKeepingMode();
   clickMain('CH11');
   ['CH22', 'FR01', 'FR02', 'FR04', 'FR05', 'FR07', 'FR43'].forEach(clickMain);
   assert.equal(count(), '8 / 8');
@@ -112,14 +110,14 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
   assert.match(document.getElementById('toast-note').textContent, /Discard area is still empty\./);
 
   // Ghoul reads wizard/leader/army/beast/undead discards.
-  resetKeepingMode();
+  await resetKeepingMode();
   clickMain('CH12');
   clickDiscard('FR21');
   clickDiscard('FR31');
   assert.equal(score(), '16', 'Ghoul adds four per relevant discarded card');
 
   // Specter reads wizard/artifact/outsider discards.
-  resetKeepingMode();
+  await resetKeepingMode();
   clickMain('CH13');
   clickDiscard('FR26');
   clickDiscard('FR46');
@@ -127,14 +125,14 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
   assert.equal(score(), '30', 'Specter adds six per relevant discarded card');
 
   // Death Knight reads weapon/army discards.
-  resetKeepingMode();
+  await resetKeepingMode();
   clickMain('CH15');
   clickDiscard('FR21');
   clickDiscard('FR44');
   assert.equal(score(), '28', 'Death Knight adds seven per relevant discarded card');
 
   // Spyglass reads player count.
-  resetKeepingMode();
+  await resetKeepingMode();
   assert.equal(document.getElementById('player-setting').hidden, false, 'player setting stays visible before Spyglass');
   clickCursed('CH24');
   assert.equal(document.getElementById('player-setting').hidden, false, 'Spyglass keeps player setting visible');
@@ -150,7 +148,7 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
 
   // Codes auto-enables the expansions needed by the entered numbers.
   setExpansion('core');
-  resetKeepingMode();
+  await resetKeepingMode();
   await submitCodes(dom, '64, 91');
   assert.equal(document.getElementById('expansions').value, 'both', 'Codes switches to needed expansion modes');
   assert.ok(document.querySelector('#categories [data-card-id="CH06"].is-selected'), 'Genie selected after mode switch');
@@ -158,7 +156,7 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
   assert.equal(document.querySelectorAll('[data-player-count]').length, 1, 'single player-count setting shared');
 
   // Input mixing Suits and Cursed Items switches to All.
-  resetKeepingMode();
+  await resetKeepingMode();
   await submitCodes(dom, '23,55,42,52,49,58,8,95');
   assert.equal(document.getElementById('expansions').value, 'both', 'mixed input switches to All');
   assert.ok(document.querySelector('#cursed-categories [data-card-id="CH47"].is-selected'), 'Wishing Ring selected');
@@ -166,7 +164,7 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
 
   // Type mode upgrade migrates same physical card to the active replacement version.
   setExpansion('core');
-  resetKeepingMode();
+  await resetKeepingMode();
   clickMain('FR06');
   await submitCodes(dom, '58');
   assert.equal(document.getElementById('expansions').value, 'suits', 'Type upgrades to Suits');
@@ -178,7 +176,7 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
 
   // Type adding a discarded card moves it out of discard like a chip click.
   setExpansion('both');
-  resetKeepingMode();
+  await resetKeepingMode();
   clickMain('CH11');
   clickDiscard('FR01');
   await submitCodes(dom, '1');
@@ -187,7 +185,7 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
   assert.equal(document.getElementById('discard-count').textContent, '0', 'discard count cleared');
 
   // Removing Portal trims the last-added regular card to restore the hand limit.
-  resetKeepingMode();
+  await resetKeepingMode();
   ['FR01', 'FR02', 'FR04', 'FR05', 'FR07', 'FR09', 'FR10', 'FR11'].forEach(clickMain);
   clickCursed('CH46');
   clickMain('FR12');
@@ -202,7 +200,7 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
 
   // Physical 1-95 order: 31 Jester, 42 Phoenix, 57 Building Bell Tower, 91 Spyglass.
   setExpansion('core');
-  resetKeepingMode();
+  await resetKeepingMode();
   await submitCodes(dom, '31 42');
   assert.deepEqual(
     [...document.querySelectorAll('#categories .pill.is-selected')].map((pill) => pill.dataset.cardId).sort(),
@@ -212,17 +210,17 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
 
   // Codes caps hand at 8 in Suits mode and 9 when an extra-card source is included.
   setExpansion('suits');
-  resetKeepingMode();
+  await resetKeepingMode();
   await submitCodes(dom, '1 2 4 5 7 8 9 10 11');
   assert.equal(count(), '8 / 8', 'Codes stops at Suits hand limit');
   assert.equal(document.querySelector('#categories [data-card-id="FR11"].is-selected'), null, 'ninth card ignored');
 
-  resetKeepingMode();
+  await resetKeepingMode();
   await submitCodes(dom, '64 1 2 4 5 7 8 9 10 11');
   assert.equal(count(), '9 / 9', 'Codes allows ninth card with extra-card source');
   assert.equal(document.querySelector('#categories [data-card-id="FR11"].is-selected'), null, 'tenth card ignored');
 
-  resetKeepingMode();
+  await resetKeepingMode();
   await submitCodes(dom, '1 2 4 5 7 8 9 10 64 11');
   assert.equal(count(), '9 / 9', 'late extra-card source is still selectable');
   assert.ok(document.querySelector('#categories [data-card-id="CH06"].is-selected'), 'late Genie treated as enabled chip');
@@ -230,7 +228,7 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
 
   // Extra hand cards are ignored after cap, but later cursed items still load.
   setExpansion('both');
-  resetKeepingMode();
+  await resetKeepingMode();
   await submitCodes(dom, '1 2 4 5 7 8 9 10 11 12 73 88 91');
   assert.equal(count(), '8 / 8', 'only first eight regular hand cards selected');
   assert.equal(document.querySelector('#categories [data-card-id="FR11"].is-selected'), null, 'ninth regular ignored');
@@ -243,7 +241,7 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
 
   // Replaced/disabled versions are ignored in Extra Suits mode.
   setExpansion('suits');
-  resetKeepingMode();
+  await resetKeepingMode();
   await submitCodes(dom, '3, 6, 57');
   assert.deepEqual(
     [...document.querySelectorAll('#categories .pill.is-selected')].map((pill) => pill.dataset.cardId).sort(),
@@ -253,7 +251,7 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
 
   // Items mode stays Items for item codes; suit codes upgrade to All.
   setExpansion('items');
-  resetKeepingMode();
+  await resetKeepingMode();
   await submitCodes(dom, '91');
   assert.equal(document.getElementById('expansions').value, 'items', 'item-only input keeps Items mode');
   assert.deepEqual(
@@ -264,8 +262,8 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
 
   // Extra-card sources stack, but hand is hard-capped at 9 with Extra Suits.
   setExpansion('both');
-  resetKeepingMode();
-  resetKeepingMode();
+  await resetKeepingMode();
+  await resetKeepingMode();
   ['CH20', 'CH06', 'CH09'].forEach(clickMain);
   assert.equal(count(), '3 / 9', 'extra-card sources stack up to hard cap 9');
   const normalIds = [...document.querySelectorAll('#categories .pill')]
@@ -285,14 +283,14 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
 
   // Without Extra Suits, final hand capped at 8 even with Necromancer + Portal.
   setExpansion('items');
-  resetKeepingMode();
+  await resetKeepingMode();
   clickMain('FR28');
   clickCursed('CH46');
   assert.equal(count(), '1 / 8', 'items-only final hand capped at 8');
 
   // Discard area is hard-capped at 30.
   setExpansion('suits');
-  resetKeepingMode();
+  await resetKeepingMode();
   clickMain('CH11');
   const discardIds = [...document.querySelectorAll('#discard-categories .pill')]
     .map((b) => b.dataset.cardId)
@@ -315,7 +313,7 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
 
   // >5,000-combo fallback: chunked beam search completes.
   setExpansion('both');
-  resetKeepingMode();
+  await resetKeepingMode();
   ['CH22', 'CH23', 'FR53', 'FR49', 'FR09', 'CH08', 'FR01', 'FR02'].forEach(clickMain);
   assert.equal(count(), '8 / 8');
   assert.equal(document.body.classList.contains('is-optimizing'), true, 'beam fallback runs async');
@@ -331,7 +329,7 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
   assert.equal(document.getElementById('toast').hidden, true, 'state change hides stale toast');
   assert.equal(document.getElementById('toast').classList.contains('is-visible'), false, 'stale toast fade class removed');
 
-  resetKeepingMode();
+  await resetKeepingMode();
   setExpansion('core');
   assert.equal(document.getElementById('cursed-panel').hidden, true, 'cursed panel hides again');
   assert.equal(document.getElementById('discard-panel').hidden, true, 'discard hides again');
@@ -340,7 +338,7 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
   assert.equal(score(), '0');
 
   // Changing mode preserves valid cards, migrates replacements, trims invalid ones.
-  resetKeepingMode();
+  await resetKeepingMode();
   clickMain('FR01');
   clickMain('FR06');
   clickMain('FR03');
@@ -360,7 +358,7 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
     'returning to Base migrates Fountain back and trims Suit-only cards'
   );
   setExpansion('items');
-  resetKeepingMode();
+  await resetKeepingMode();
   clickMain('FR01');
   clickCursed('CH30');
   setExpansion('suits');
@@ -371,7 +369,7 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
     'valid regular card survives item mode change'
   );
   setExpansion('suits');
-  resetKeepingMode();
+  await resetKeepingMode();
   clickMain('CH11');
   clickDiscard('FR01');
   setExpansion('items');
@@ -381,7 +379,7 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
 
   // Reset clears selected cards/items/discard while preserving mode and player count.
   setExpansion('both');
-  resetKeepingMode();
+  await resetKeepingMode();
   setExpansion('both');
   clickMain('CH06');
   const resetPlayers = document.querySelector('[data-player-count]');
@@ -390,7 +388,7 @@ const { loadAppFromFile, waitForOptimization, submitCodes } = require('./helpers
   clickMain('CH11');
   clickDiscard('FR01');
   clickCursed('CH24');
-  document.getElementById('reset').click();
+  await confirmReset(dom);
   assert.equal(document.getElementById('expansions').value, 'both', 'Reset preserves mode');
   assert.equal(dom.window.playerCount, 4, 'Reset preserves player count');
   assert.equal(document.querySelectorAll('#categories .pill').length, 70, 'Reset keeps Both catalog');

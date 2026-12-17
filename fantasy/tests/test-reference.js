@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { APP_ROOT, loadAppFromFile, dispatch, waitForOptimization } = require('./helpers');
+const { APP_ROOT, loadAppFromFile, dispatch, waitForOptimization, confirmReset } = require('./helpers');
 
 const ENGINE_FILES = ['deck.js', 'discard.js', 'hand.js'];
 const engineDir = path.join(APP_ROOT, 'engine');
@@ -37,8 +37,6 @@ function randomChoice(items) {
 
 (async () => {
   const dom = await loadAppFromFile();
-  dom.window.confirm = () => true;
-
   const { document } = dom.window;
   const oracle = loadOracle();
   const expansionSelect = document.getElementById('expansions');
@@ -159,7 +157,7 @@ function randomChoice(items) {
     const mode = randomChoice(modes);
     expansionSelect.value = mode;
     dispatch(dom, expansionSelect, 'change');
-    document.getElementById('reset').click();
+    await confirmReset(dom);
 
     const withItems = mode === 'items' || mode === 'both';
     const withSuits = mode === 'suits' || mode === 'both';

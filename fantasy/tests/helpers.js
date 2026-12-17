@@ -69,6 +69,25 @@ async function cancelCodes(dom) {
   await Promise.resolve();
 }
 
+async function openResetDialog(dom) {
+  const doc = dom.window.document;
+  doc.getElementById('reset').click();
+  await Promise.resolve();
+  return doc.getElementById('reset-confirm-dialog').shadowRoot;
+}
+
+async function confirmReset(dom) {
+  const root = await openResetDialog(dom);
+  root.getElementById('form').dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  await Promise.resolve();
+}
+
+async function cancelReset(dom) {
+  const root = await openResetDialog(dom);
+  root.getElementById('cancel').click();
+  await Promise.resolve();
+}
+
 module.exports = {
   APP_ROOT,
   INDEX_FILE,
@@ -80,4 +99,7 @@ module.exports = {
   openCodesDialog,
   submitCodes,
   cancelCodes,
+  openResetDialog,
+  confirmReset,
+  cancelReset,
 };
