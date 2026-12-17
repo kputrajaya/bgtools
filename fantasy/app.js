@@ -1384,7 +1384,7 @@ var playerCount = 2;
 
   function inlineAction(label, selectMarkup, cardId) {
     const actionFor = cardId ? ` data-action-for="${cardId}"` : '';
-    return `<label class="inline-action"${actionFor}><span class="action-label">${label}</span>${selectMarkup}</label>`;
+    return `<span class="inline-action"${actionFor}><span class="action-label">${label}</span>${selectMarkup}</span>`;
   }
 
   function targetActionMarkup(card, choices, label, dataAttribute, placeholder, locked) {
@@ -1491,9 +1491,9 @@ var playerCount = 2;
 
     return `
       <span class="inline-action book-action" data-action-for="${card.id}">
-        <label class="action-label" for="book-card-select">Change</label>
+        <span class="action-label">Change</span>
         ${targetSelect}
-        <label class="action-label" for="book-suit-select">to</label>
+        <span class="action-label">to</span>
         ${suitSelect}
       </span>
     `;
