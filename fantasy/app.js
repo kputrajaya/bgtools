@@ -144,7 +144,7 @@ var playerCount = 2;
         </style>
         <div class="backdrop" id="backdrop" hidden>
           <form class="panel" id="form" role="dialog" aria-modal="true" aria-labelledby="title">
-            <h2 id="title">Input card numbers, space separated:</h2>
+            <h2 id="title">Input card numbers, separated by spaces or symbols:</h2>
             <input id="input" type="tel" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-labelledby="title" />
             <div class="actions">
               <button type="button" id="cancel">Cancel</button>
