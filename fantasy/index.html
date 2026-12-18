@@ -8,7 +8,7 @@
     <link rel="icon" href="/favicon-16.png" sizes="16x16" />
     <link rel="icon" href="/favicon-32.png" sizes="32x32" />
     <link rel="icon" href="/favicon-96.png" sizes="96x96" />
-    <link rel="stylesheet" href="app.css?v=179" />
+    <link rel="stylesheet" href="app.css?v=180" />
   </head>
   <body>
     <header class="topbar">
@@ -53,7 +53,8 @@
     </div>
 
     <div class="modal-backdrop" id="settings-dialog" hidden>
-      <div class="settings-panel" role="dialog" aria-modal="true" aria-label="Settings">
+      <div class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <h2 class="modal-title" id="settings-title">Settings</h2>
         <label class="setting-row" for="expansions">
           <span class="setting-label">Game mode</span>
           <select class="setting-select" id="expansions" aria-label="Game mode" title="Game mode">
@@ -82,10 +83,10 @@
     <cards-input-dialog id="cards-input-dialog"></cards-input-dialog>
     <reset-confirm-dialog id="reset-confirm-dialog"></reset-confirm-dialog>
 
-    <script src="engine/deck.js?v=179"></script>
-    <script src="engine/discard.js?v=179"></script>
-    <script src="engine/hand.js?v=179"></script>
-    <script src="card-details.js?v=179"></script>
-    <script src="app.js?v=179"></script>
+    <script src="engine/deck.js?v=180"></script>
+    <script src="engine/discard.js?v=180"></script>
+    <script src="engine/hand.js?v=180"></script>
+    <script src="card-details.js?v=180"></script>
+    <script src="app.js?v=180"></script>
   </body>
 </html>

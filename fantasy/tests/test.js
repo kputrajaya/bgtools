@@ -39,8 +39,9 @@ const { loadAppFromFile, waitForOptimization, openCodesDialog, submitCodes, canc
   assert.equal(count(), '2 / 7');
 
   const resetRoot = await openResetDialog(dom);
+  assert.equal(resetRoot.getElementById('title').textContent, 'Reset', 'Reset modal title');
   assert.equal(
-    resetRoot.getElementById('title').textContent,
+    resetRoot.getElementById('description').textContent,
     'Reset selections and start a new game?',
     'Reset opens a confirmation modal'
   );
@@ -181,7 +182,8 @@ const { loadAppFromFile, waitForOptimization, openCodesDialog, submitCodes, canc
   // Add dialog loads a hand from bottom card numbers separated by symbols.
   await confirmReset(dom);
   const dialogRoot = await openCodesDialog(dom);
-  assert.equal(dialogRoot.getElementById('title').textContent, 'Input card numbers, split by spaces or symbols:');
+  assert.equal(dialogRoot.getElementById('title').textContent, 'Add Cards');
+  assert.equal(dialogRoot.getElementById('description').textContent, 'Input card numbers, split by spaces or symbols:');
   assert.equal(dialogRoot.getElementById('input').type, 'text');
   assert.equal(dialogRoot.getElementById('input').inputMode, 'numeric');
   assert.equal(document.getElementById('codes').getAttribute('aria-label'), 'Add');

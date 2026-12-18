@@ -148,6 +148,12 @@ var playerCount = 2;
             box-shadow: var(--modal-shadow, 0 10px 30px rgb(48 38 22 / 20%));
           }
           h2 {
+            margin: 0 0 0.45rem;
+            font-size: 0.88rem;
+            font-weight: 650;
+            line-height: 1.3;
+          }
+          .dialog-description {
             margin: 0 0 0.65rem;
             font-size: 0.78rem;
             font-weight: 600;
@@ -222,9 +228,10 @@ var playerCount = 2;
           }
         </style>
         <div class="backdrop" id="backdrop" hidden>
-          <form class="panel" id="form" role="dialog" aria-modal="true" aria-labelledby="title" autocomplete="off">
-            <h2 id="title">Input card numbers, split by spaces or symbols:</h2>
-            <input id="input" name="hand-codes" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Hand codes" aria-describedby="title" />
+          <form class="panel" id="form" role="dialog" aria-modal="true" aria-labelledby="title" aria-describedby="description" autocomplete="off">
+            <h2 id="title">Add Cards</h2>
+            <p class="dialog-description" id="description">Input card numbers, split by spaces or symbols:</p>
+            <input id="input" name="hand-codes" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Hand codes" aria-describedby="description" />
             <div class="actions">
               <button type="button" id="cancel">Cancel</button>
               <button type="submit" id="submit">Add</button>
@@ -296,8 +303,9 @@ var playerCount = 2;
       this.shadowRoot.innerHTML = `
         <style>${DIALOG_STYLES}</style>
         <div class="backdrop" id="backdrop" hidden>
-          <form class="panel" id="form" role="dialog" aria-modal="true" aria-labelledby="title">
-            <h2 id="title">Reset selections and start a new game?</h2>
+          <form class="panel" id="form" role="dialog" aria-modal="true" aria-labelledby="title" aria-describedby="description">
+            <h2 id="title">Reset</h2>
+            <p class="dialog-description" id="description">Reset selections and start a new game?</p>
             <div class="actions">
               <button type="button" id="cancel">Cancel</button>
               <button type="submit" id="submit">Reset</button>
