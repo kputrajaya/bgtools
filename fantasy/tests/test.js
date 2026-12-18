@@ -56,7 +56,6 @@ const { loadAppFromFile, waitForOptimization, openCodesDialog, submitCodes, canc
   assert.equal(count(), '0 / 7');
 
   // Inputs stay read-only until hand is full; then auto-optimize.
-  await confirmReset(dom);
   pick('FR21', 'FR31', 'FR32', 'FR22', 'FR25', 'FR53');
   let doppelSelect = document.querySelector('[data-doppel-card="FR53"]');
   assert.equal(doppelSelect, null, 'action controls hidden before hand is full');

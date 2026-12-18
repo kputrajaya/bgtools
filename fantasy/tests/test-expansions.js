@@ -260,7 +260,6 @@ const { loadAppFromFile, waitForOptimization, submitCodes, confirmReset } = requ
   // Extra-card sources stack, but hand is hard-capped at 9 with Extra Suits.
   setExpansion('both');
   await resetKeepingMode();
-  await resetKeepingMode();
   ['CH20', 'CH06', 'CH09'].forEach(clickMain);
   assert.equal(count(), '3 / 9', 'extra-card sources stack up to hard cap 9');
   const normalIds = [...document.querySelectorAll('#categories .pill')]
