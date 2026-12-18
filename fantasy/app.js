@@ -219,7 +219,7 @@ var playerCount = 2;
             color: var(--ink, #211d18);
             background: #fff;
             font: inherit;
-            font-size: 1.05rem;
+            font-size: 0.78rem;
             font-variant-numeric: tabular-nums;
           }
           input:focus {
