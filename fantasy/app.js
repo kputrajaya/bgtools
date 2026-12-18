@@ -156,7 +156,7 @@ var playerCount = 2;
           .dialog-description {
             margin: 0 0 0.65rem;
             font-size: 0.78rem;
-            font-weight: 600;
+            font-weight: 400;
             line-height: 1.5;
           }
           .actions {
