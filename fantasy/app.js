@@ -304,11 +304,11 @@ var playerCount = 2;
         <style>${DIALOG_STYLES}</style>
         <div class="backdrop" id="backdrop" hidden>
           <form class="panel" id="form" role="dialog" aria-modal="true" aria-labelledby="title" aria-describedby="description">
-            <h2 id="title">Clear</h2>
+            <h2 id="title">Reset</h2>
             <p class="dialog-description" id="description">Clear selections and start a new game?</p>
             <div class="actions">
               <button type="button" id="cancel">Cancel</button>
-              <button type="submit" id="submit">Clear</button>
+              <button type="submit" id="submit">Reset</button>
             </div>
           </form>
         </div>

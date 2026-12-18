@@ -39,7 +39,7 @@ const { loadAppFromFile, waitForOptimization, openCodesDialog, submitCodes, canc
   assert.equal(count(), '2 / 7');
 
   const resetRoot = await openResetDialog(dom);
-  assert.equal(resetRoot.getElementById('title').textContent, 'Clear', 'Clear modal title');
+  assert.equal(resetRoot.getElementById('title').textContent, 'Reset', 'Reset modal title');
   assert.equal(
     resetRoot.getElementById('description').textContent,
     'Clear selections and start a new game?',
