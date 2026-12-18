@@ -183,7 +183,8 @@ p {
 .codes,
 .settings,
 .reset {
-  gap: 0.32rem;
+  width: 2.1rem;
+  padding: 0;
   border: 1px solid var(--line);
   color: var(--ink);
   transition: background 120ms ease, border-color 120ms ease, transform 120ms ease;
@@ -636,7 +637,7 @@ p {
   .codes,
   .settings,
   .reset {
-    padding: 0 0.65rem;
+    padding: 0;
   }
 
   .setting-select {

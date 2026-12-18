@@ -184,7 +184,7 @@ const { loadAppFromFile, waitForOptimization, openCodesDialog, submitCodes, canc
   assert.equal(dialogRoot.getElementById('title').textContent, 'Input card numbers, split by spaces or symbols:');
   assert.equal(dialogRoot.getElementById('input').type, 'text');
   assert.equal(dialogRoot.getElementById('input').inputMode, 'numeric');
-  assert.equal(document.getElementById('codes').textContent, 'Add');
+  assert.equal(document.getElementById('codes').getAttribute('aria-label'), 'Add');
   dialogRoot.getElementById('input').value = '1, 13 / 16';
   dialogRoot.getElementById('form').dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
   await Promise.resolve();
