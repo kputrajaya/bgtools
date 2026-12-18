@@ -1910,8 +1910,12 @@ var playerCount = 2;
       }
     }
 
+    const nextSearch = params.length ? `?${params.join('&')}` : '';
+    if (window.location.search === nextSearch) {
+      return;
+    }
     const url = new URL(window.location.href);
-    url.search = params.length ? `?${params.join('&')}` : '';
+    url.search = nextSearch;
     try {
       window.history.replaceState(null, '', url.href);
     } catch (error) {
@@ -2008,6 +2012,9 @@ var playerCount = 2;
   }
 
   function hideCardDetail() {
+    if (!detailHoverPill && els.cardDetail.hidden) {
+      return;
+    }
     detailHoverPill = null;
     els.cardDetail.hidden = true;
   }
@@ -2586,11 +2593,14 @@ var playerCount = 2;
   document.addEventListener(
     'scroll',
     () => {
+      if (!pressState && !hoverState && !detailHoverPill && els.cardDetail.hidden) {
+        return;
+      }
       clearPressTimer();
       clearHoverTimer();
       hideCardDetail();
     },
-    true
+    { capture: true, passive: true }
   );
 
   window.addEventListener('resize', () => {

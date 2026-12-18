@@ -73,7 +73,6 @@ p {
   top: 0;
   border-bottom: 1px solid var(--line);
   background: rgb(243 238 228 / 88%);
-  backdrop-filter: blur(14px);
 }
 
 .topbar-inner {
