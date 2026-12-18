@@ -516,7 +516,7 @@ p {
 
 .settings-panel {
   width: 100%;
-  max-width: 480px;
+  max-width: 320px;
   padding: 1rem;
   border: var(--modal-border);
   border-radius: var(--radius);

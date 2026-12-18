@@ -140,7 +140,7 @@ var playerCount = 2;
           }
           .panel {
             width: 100%;
-            max-width: 480px;
+            max-width: 320px;
             padding: 1rem;
             border: var(--modal-border, 1px solid var(--line, #c9bda8));
             border-radius: var(--radius, 0.85rem);
