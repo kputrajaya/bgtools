@@ -4,7 +4,6 @@ A collection of board game tools.
 
 - Shelf: showcase BoardGameGeek (owned) game collection
 - Dials: track health and other values without dials
-- Fantasy: Fantasy Realms hand scorer
 - Score: calculate board game score without score pads
 - Prompts: generate prompts for party games
 

@@ -22,7 +22,6 @@ Single-page apps sharing a common CSS file, each in its own directory:
 |-----|---------|
 | `/shelf` | Browse BoardGameGeek collection with filtering |
 | `/dials` | Track numeric values (health, resources) |
-| `/fantasy` | Fantasy Realms hand scorer |
 | `/score` | Score calculator with editable players/categories |
 | `/prompts` | Prompt generator for party games |
 
