@@ -182,3 +182,21 @@ test('retries are bounded and end in 503', async (t) => {
   assert.equal(res.statusCode, 503);
   assert.deepEqual(res.body, { error: 'BGG is still processing the request; try again later' });
 });
+
+// Alpine's x-for copies primitive items into the iteration scope, so
+// `x-model="category"` on a string array writes to the copy and the edit is
+// lost on the next re-render. Category names must bind by index, like the
+// score cells already do.
+test('score category inputs bind to the array, not the x-for copy', async () => {
+  const { readFile } = require('node:fs/promises');
+  const { join } = require('node:path');
+  const html = await readFile(join(__dirname, "..", "score", "index.html"), "utf8");
+
+  const categoryRow = html.match(/<template x-for="category, categoryIndex in categories">[\s\S]*?<\/template>/);
+  assert.ok(categoryRow, 'category row template not found');
+
+  const nameInput = categoryRow[0].match(/<input[^>]*type="text"[^>]*>/);
+  assert.ok(nameInput, 'category name input not found');
+  assert.match(nameInput[0], /x-model="categories\[categoryIndex\]"/);
+  assert.doesNotMatch(nameInput[0], /x-model="category"/);
+});

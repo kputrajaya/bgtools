@@ -48,7 +48,7 @@
         <template x-for="category, categoryIndex in categories">
           <tr>
             <td class="p-0">
-              <input class="p-2 fw-bold text-start" type="text" x-model="category" @focus="select" />
+              <input class="p-2 fw-bold text-start" type="text" x-model="categories[categoryIndex]" @focus="select" />
             </td>
             <template x-for="player in players">
               <td class="p-0">
