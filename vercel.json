@@ -1,6 +1,16 @@
 {
   "redirects": [
     {
+      "source": "/fantasy",
+      "destination": "https://fantasy.kvn.pt/",
+      "permanent": true
+    },
+    {
+      "source": "/fantasy/:path*",
+      "destination": "https://fantasy.kvn.pt/:path*",
+      "permanent": true
+    },
+    {
       "source": "/",
       "destination": "/shelf/",
       "permanent": false
