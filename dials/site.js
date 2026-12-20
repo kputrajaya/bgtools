@@ -133,7 +133,6 @@ document.addEventListener('alpine:init', () => {
 
       // Data
       categories: this.$persist([]),
-      lastJson: null,
 
       // Method
       loadPreset(presetKey) {

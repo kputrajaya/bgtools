@@ -63,7 +63,6 @@ input:focus {
 
 
 /* Components */
-.bgs-game a:hover h5 > span,
 .bgs-game a:hover h6 > span {
   text-decoration: underline;
 }
